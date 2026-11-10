@@ -1,0 +1,6 @@
+{
+  "name": "ClariAI",
+  "description": "Understand Before You Agree. AI-powered document understanding assistant for loans, insurance, contracts, and terms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

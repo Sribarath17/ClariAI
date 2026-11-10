@@ -1,0 +1,6 @@
+{
+  "firestore": {
+    "database": "ai-studio-clariai-f29b6eb0-210f-462a-8ff1-a8c70b63966c",
+    "rules": "firestore.rules"
+  }
+}

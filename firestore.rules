@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all for unmatched documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------------------
+    // Hardened Global Helpers
+    // ---------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Root of trust for administrative access. The email and email_verified
+    // values come from the signed Firebase ID token, so they cannot be forged
+    // by the client. This is what enforces admin authorization — the UI checks
+    // in the app are only defence-in-depth.
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'sb9176478370@gmail.com';
+    }
+
+    // Validation Blueprint for Knowledge Items
+    function isValidKnowledge(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'content', 'status', 'createdDate', 'updatedDate'])
+        && data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 256
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 128
+        && data.content is string && data.content.size() > 0 && data.content.size() <= 10000
+        && data.status in ['active', 'inactive']
+        && data.createdDate is string && data.createdDate.size() <= 64
+        && data.updatedDate is string && data.updatedDate.size() <= 64
+        && (!('authorId' in data) || (data.authorId is string && data.authorId.size() <= 128))
+        && (!('authorEmail' in data) || (data.authorEmail is string && data.authorEmail.size() <= 256));
+    }
+
+    // Validation Blueprint for User Profiles
+    function isValidUser(data) {
+      return data.keys().hasAll(['userId', 'email', 'name', 'accountStatus'])
+        && data.userId is string && data.userId.size() <= 128
+        && data.email is string && data.email.size() <= 256
+        && data.name is string && data.name.size() <= 128
+        && data.accountStatus in ['active', 'suspended']
+        && (!('role' in data) || data.role in ['user', 'admin'])
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1024));
+    }
+
+    // Validation Blueprint for Activity Logs
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['id', 'adminId', 'action', 'target', 'timestamp'])
+        && data.id is string && data.id.size() <= 128
+        && data.adminId is string && data.adminId.size() <= 128
+        && data.action is string && data.action.size() <= 128
+        && data.target is string && data.target.size() <= 256
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && (!('adminEmail' in data) || (data.adminEmail is string && data.adminEmail.size() <= 256))
+        && (!('details' in data) || (data.details is string && data.details.size() <= 1000));
+    }
+
+    // 1. Authorized Administrators Collection — admin only.
+    //    The admin may create/update their own record (bootstrapping) because
+    //    membership is proven by the verified token email, not by this document.
+    match /admins/{adminId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(adminId)
+        && (adminId == request.auth.uid || adminId == 'sb9176478370@gmail.com');
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // 2. Curated Project Knowledge Collection.
+    //    Active items are publicly readable (for query grounding); every write
+    //    is restricted to the authorized administrator.
+    match /knowledge/{knowledgeId} {
+      allow get: if isValidId(knowledgeId)
+        && (isAdmin() || resource.data.status == 'active');
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(knowledgeId) && isValidKnowledge(incoming());
+      allow update: if isAdmin() && isValidId(knowledgeId) && isValidKnowledge(incoming());
+      allow delete: if isAdmin() && isValidId(knowledgeId);
+    }
+
+    // 3. Registered Users Collection.
+    //    A signed-in user may only read/write their own profile and can never
+    //    promote themselves; the administrator may manage any profile.
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || request.auth.uid == userId);
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId)
+        && isValidUser(incoming())
+        && (
+          isAdmin()
+          || (
+            isSignedIn()
+            && request.auth.uid == userId
+            && incoming().userId == request.auth.uid
+            && (!('role' in incoming()) || incoming().role == 'user')
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 4. Immutable Activity Logs Collection.
+    //    Admin-only creation; updates and deletes are forbidden to maintain an
+    //    immutable audit trail.
+    match /activity_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidActivityLog(incoming());
+      allow update, delete: if false;
+    }
+  }
+}

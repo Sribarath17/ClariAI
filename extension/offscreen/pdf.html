@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ClariAI PDF parsing</title>
+  </head>
+  <body>
+    <!--
+      MV3 offscreen document: Runs the trusted pdf.js parser for the
+      consent-based "Analyze this PDF with ClariAI" flow. Its whole lifecycle
+      is owned by the service worker (created on demand, destroyed after use).
+    -->
+    <script type="module" src="./pdf.js"></script>
+  </body>
+</html>

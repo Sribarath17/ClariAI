@@ -1,0 +1,11 @@
+node_modules/
+build/
+dist/
+dist-extension/
+public/clariai-extension.zip
+clariai-tests-backup-*.zip
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
