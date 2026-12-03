@@ -570,6 +570,14 @@ app.post('/api/admin/sync-knowledge', requireAdmin, (req, res) => {
   return res.json({ success: true, count: serverKnowledgeItems.length });
 });
 
+app.get('/api/health', (_req, res) => {
+  return res.json({
+    ok: true,
+    status: 'healthy',
+    geminiConfigured: HAS_GEMINI_KEY,
+  });
+});
+
 // Download endpoint for the packed Manifest V3 Chrome Extension (.zip)
 app.get('/api/extension/download', (req, res) => {
   const zipPath = path.resolve('public/clariai-extension.zip');
@@ -1050,7 +1058,8 @@ RETURN VALID JSON matching this schema:
 
 // Setup Vite middleware in dev or static files in production
 async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
+  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
+  if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1058,9 +1067,17 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
+    const distDir = path.resolve(__dirname, 'dist');
+    const indexPath = path.join(distDir, 'index.html');
+    if (!fs.existsSync(indexPath)) {
+      console.warn('[ClariAI] Production dist/index.html not found. Run "npm run build" before starting in production mode.');
+    }
+    app.use(express.static(distDir));
     app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+      if (!fs.existsSync(indexPath)) {
+        return res.status(503).send('Frontend build not found. Run "npm run build" first.');
+      }
+      return res.sendFile(indexPath);
     });
   }
 

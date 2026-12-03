@@ -1254,7 +1254,7 @@ export default function App() {
                           type="button"
                           onClick={() => {
                             setShowProfileMenu(false);
-                            window.history.pushState({}, '', '/admin');
+                            window.history.pushState({}, '', `${window.location.pathname}#/admin`);
                             setCurrentView('admin');
                           }}
                           className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-[#242430] border border-[#30303A] text-[#C4B5FD] hover:text-[#F5F5F7] hover:bg-[#7C3AED]/20 transition-colors text-xs font-semibold cursor-pointer"
@@ -1523,7 +1523,7 @@ export default function App() {
               currentUserEmail={currentUser.email}
               currentUserId={currentUser.uid}
               onExitAdmin={() => {
-                window.history.pushState({}, '', '/');
+                window.history.pushState({}, '', window.location.pathname);
                 setCurrentView('home');
               }}
               onSyncKnowledgeToAI={async (items) => {

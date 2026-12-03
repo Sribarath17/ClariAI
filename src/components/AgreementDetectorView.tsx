@@ -296,7 +296,7 @@ export const AgreementDetectorView: React.FC<AgreementDetectorViewProps> = ({ on
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`/api/agreement/handoff/${handoffToken}`);
+        const res = await fetch(`${API_BASE}/api/agreement/handoff/${handoffToken}`);
         if (!res.ok) {
           // Unknown/expired/replayed tokens: leave the default view untouched.
           console.error('Agreement handoff redemption failed with status', res.status);
@@ -1064,7 +1064,7 @@ export const AgreementDetectorView: React.FC<AgreementDetectorViewProps> = ({ on
 
                 <div className="flex items-center gap-2">
                   <a
-                    href="/api/extension/download"
+                    href={`${API_BASE}/api/extension/download`}
                     download="clariai-extension.zip"
                     className="flex items-center gap-1.5 px-3 py-1.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer shadow-sm"
                   >
