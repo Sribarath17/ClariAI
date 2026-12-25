@@ -12,6 +12,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { Language, UserProfile } from '../types/document';
+import { getApiBase, setApiBaseOverride, checkBackendHealth } from '../services/apiBase';
 
 interface SettingsModalProps {
   language: Language;
@@ -36,6 +37,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [role, setRole] = useState(userProfile?.role || 'Individual / Borrower');
   const [primaryGoal, setPrimaryGoal] = useState(userProfile?.primaryGoal || 'Loans & Mortgages');
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  const [backendUrl, setBackendUrl] = useState(() => getApiBase());
+  const [backendStatus, setBackendStatus] = useState<{
+    checking: boolean;
+    message?: string;
+    ok?: boolean;
+  }>({ checking: false });
+
+  const handleSaveBackend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = setApiBaseOverride(backendUrl);
+    if (!res.ok) {
+      setBackendStatus({ checking: false, ok: false, message: res.error });
+      return;
+    }
+    setBackendStatus({ checking: true });
+    const health = await checkBackendHealth(res.value);
+    if (health.ok) {
+      setBackendStatus({
+        checking: false,
+        ok: true,
+        message: health.geminiConfigured
+          ? 'Connected to ClariAI backend (AI active).'
+          : 'Connected to backend, but GEMINI_API_KEY is not configured on the server.',
+      });
+    } else {
+      setBackendStatus({
+        checking: false,
+        ok: false,
+        message: health.error || 'Could not verify backend health.',
+      });
+    }
+  };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -196,6 +230,38 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Simple English Standard */}
+      <div className="bg-[#191920] rounded-2xl border border-[#30303A] p-6 space-y-3 shadow-xl">
+        <div className="flex items-center gap-2 text-[#F5F5F7] font-bold text-sm">
+          <Sparkles className="w-4 h-4 text-[#C4B5FD]" />
+          <span>Backend AI Connection</span>
+        </div>
+        <p className="text-xs text-[#A1A1AA] leading-relaxed">
+          Leave blank when running via the integrated ClariAI server, or set an HTTPS backend URL (or <code className="text-[#C4B5FD]">http://localhost:3000</code>) when using static hosting.
+        </p>
+        <form onSubmit={handleSaveBackend} className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            value={backendUrl}
+            onChange={(e) => setBackendUrl(e.target.value)}
+            placeholder="https://your-clariai-server.com or http://localhost:3000"
+            className="flex-1 h-10 px-3 rounded-xl bg-[#14141B] border border-[#30303A] text-[#F5F5F7] text-xs font-mono placeholder:text-[#71717A] focus:outline-hidden focus:border-[#7C3AED]"
+          />
+          <button
+            type="submit"
+            disabled={backendStatus.checking}
+            className="px-4 h-10 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            {backendStatus.checking ? 'Checking...' : 'Save & Verify'}
+          </button>
+        </form>
+        {backendStatus.message && (
+          <p className={`text-xs ${backendStatus.ok ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+            {backendStatus.message}
+          </p>
+        )}
       </div>
 
       {/* Simple English Standard */}

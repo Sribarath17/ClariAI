@@ -14,17 +14,14 @@ import {
   Lock
 } from 'lucide-react';
 import { DocumentCategory, DocumentMetadata, LoanPreferences, InsurancePreferences, Language } from '../types/document';
-import { SAMPLE_DOCUMENTS } from '../data/sampleDocuments';
 
 interface UploadDropzoneProps {
   onDocumentReady: (doc: DocumentMetadata, userPrefs?: LoanPreferences | InsurancePreferences | null) => void;
-  onQuickLoadSample: (sampleDoc: DocumentMetadata) => void;
   language: Language;
 }
 
 export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
   onDocumentReady,
-  onQuickLoadSample,
   language,
 }) => {
   const [dragOver, setDragOver] = useState(false);
@@ -282,9 +279,10 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
               onChange={(e) => {
                 if (e.target.files && e.target.files[0]) {
                   handleFileProcess(e.target.files[0]);
+                  e.target.value = '';
                 }
               }}
-              accept=".pdf,.docx,.doc,.txt,image/*"
+              accept=".pdf,.txt,image/*"
               className="hidden"
             />
             <div className="w-14 h-14 mx-auto rounded-2xl bg-[#7C3AED]/20 border border-[#7C3AED]/40 flex items-center justify-center text-[#C4B5FD] mb-4 group-hover:scale-105 transition-transform">
@@ -506,64 +504,6 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
           <p className="leading-relaxed">
             <strong className="text-[#F5F5F7]">Privacy Notice:</strong> Your document is analyzed to provide this explanation. Do not upload highly sensitive information unless you are comfortable sharing it with the configured AI service.
           </p>
-        </div>
-      </div>
-
-      {/* Quick-Try Realistic Sample Documents */}
-      <div className="space-y-4 pt-2">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-bold text-[#F5F5F7] uppercase tracking-wider">
-              Or Test With Realistic Preloaded Documents
-            </h3>
-            <p className="text-xs text-[#A1A1AA]">
-              Immediate inspection of real-world clauses, interest rates, and insurance fine print
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {SAMPLE_DOCUMENTS.map((sample) => (
-            <button
-              key={sample.id}
-              onClick={() => onQuickLoadSample(sample)}
-              className="p-4 rounded-xl bg-[#191920] border border-[#30303A] hover:border-[#7C3AED]/50 hover:bg-[#20202A]/40 text-left transition-all group flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span
-                    className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                      sample.category === 'Loan'
-                        ? 'bg-[#7C3AED]/20 text-[#C4B5FD] border border-[#7C3AED]/30'
-                        : sample.category === 'Insurance'
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-violet-500/20 text-[#C4B5FD] border border-violet-500/30'
-                    }`}
-                  >
-                    {sample.category}
-                  </span>
-                  <span className="text-[11px] text-[#A1A1AA] font-mono">
-                    {sample.pageCount} pages
-                  </span>
-                </div>
-                <h4 className="font-semibold text-white text-sm group-hover:text-[#C4B5FD] transition-colors line-clamp-1">
-                  {sample.name.replace('.pdf', '').replace(/_/g, ' ')}
-                </h4>
-                <p className="text-xs text-[#A1A1AA] mt-1 line-clamp-2 leading-relaxed">
-                  {sample.category === 'Loan'
-                    ? '8.65% floating repo-rate, 2.5% refinance penalty, 24% late fee, mandatory insurance.'
-                    : sample.category === 'Insurance'
-                    ? '₹10L sum insured, ₹25k annual deductible, 10% senior co-pay, 36m PED wait.'
-                    : '12-month auto-renewal with 60-day notice, 8% yearly fee hike, liability cap.'}
-                </p>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-[#30303A]/80 flex items-center justify-between text-xs text-[#C4B5FD] group-hover:text-[#C4B5FD] font-medium">
-                <span>Load & Inspect</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-          ))}
         </div>
       </div>
     </div>

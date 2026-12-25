@@ -54,7 +54,6 @@ import {
   ChatMessage,
   UserProfile
 } from './types/document';
-import { SAMPLE_DOCUMENTS, SAMPLE_ANALYSES } from './data/sampleDocuments';
 import { analyzeDocumentAPI } from './services/api';
 import { Sidebar } from './components/Sidebar';
 import { AnalysisSummaryCard } from './components/AnalysisSummaryCard';
@@ -74,62 +73,7 @@ import { AUTHORIZED_ADMIN_EMAIL } from './types/admin';
 import { syncKnowledgeToServer } from './services/adminService';
 import { isUserBlocked } from './services/adminService';
 
-const INITIAL_SAVED_HIGHLIGHTS: Record<string, SavedHighlight[]> = {
-  'doc-loan-apex-01': [
-    {
-      id: 'hl-sample-1',
-      documentId: 'doc-loan-apex-01',
-      pageNumber: 3,
-      text: 'In the event of foreclosure through balance transfer to another financial institution within twenty-four (24) months from the initial disbursement date, an exit evaluation fee of 2.50% on the outstanding principal balance shall be levied.',
-      color: 'rose',
-      categoryTag: 'Potential Risk',
-      note: '2.5% exit penalty locks us in for 24 months. Ask lender if this can be waived.',
-      createdAt: '2026-10-01T14:35:00.000Z',
-    },
-    {
-      id: 'hl-sample-2',
-      documentId: 'doc-loan-apex-01',
-      pageNumber: 4,
-      text: 'Late Payment Default Interest: In the event of default in timely payment of any monthly installment, penal interest at the rate of 2.0% per month (equivalent to 24.0% per annum compounded monthly) shall be charged on the overdue sum.',
-      color: 'amber',
-      categoryTag: 'Fee / Cost',
-      note: '24% annual penalty compounds monthly. Salary account must maintain buffer before the 5th.',
-      createdAt: '2026-10-01T14:38:00.000Z',
-    },
-    {
-      id: 'hl-sample-3',
-      documentId: 'doc-loan-apex-01',
-      pageNumber: 2,
-      text: 'Upfront Processing Fee: Non-refundable administrative fee of 0.50% of the sanctioned loan amount (INR 22,500/- plus applicable Goods and Services Tax of 18%, totaling INR 26,550/-), payable prior to document execution.',
-      color: 'indigo',
-      categoryTag: 'Important Clause',
-      note: 'Total non-refundable fee is ₹26,550 with GST.',
-      createdAt: '2026-10-01T14:40:00.000Z',
-    },
-  ],
-  'doc-ins-starshield-02': [
-    {
-      id: 'hl-sample-4',
-      documentId: 'doc-ins-starshield-02',
-      pageNumber: 4,
-      text: 'Policy applies a compulsory deductible of INR 25,000/- per policy year. The Company is liable only for eligible medical expenses in excess of this aggregate threshold.',
-      color: 'amber',
-      categoryTag: 'Fee / Cost',
-      note: 'First ₹25,000 of hospitalization every year comes out of our own pocket.',
-      createdAt: '2026-10-01T11:20:00.000Z',
-    },
-    {
-      id: 'hl-sample-5',
-      documentId: 'doc-ins-starshield-02',
-      pageNumber: 4,
-      text: 'A mandatory co-payment of 10% shall be levied on all approved claims where the treated insured member is aged 60 years or above at the time of hospitalization.',
-      color: 'rose',
-      categoryTag: 'Potential Risk',
-      note: '10% co-payment on senior parents applies to all approved hospital claims.',
-      createdAt: '2026-10-01T11:22:00.000Z',
-    },
-  ],
-};
+const EMPTY_HIGHLIGHTS: Record<string, SavedHighlight[]> = {};
 
 export default function App() {
   const [currentView, setCurrentView] = useState<
@@ -540,12 +484,12 @@ export default function App() {
     try {
       const stored = localStorage.getItem('clari_ai_highlights');
       if (stored) {
-        return { ...INITIAL_SAVED_HIGHLIGHTS, ...JSON.parse(stored) };
+        return JSON.parse(stored);
       }
     } catch (e) {
       console.warn('Could not read saved highlights from localStorage:', e);
     }
-    return INITIAL_SAVED_HIGHLIGHTS;
+    return EMPTY_HIGHLIGHTS;
   });
 
   // Privacy: locally cached documents, chats and highlights are scoped to a
@@ -568,7 +512,7 @@ export default function App() {
         localStorage.setItem('clari_ai_data_owner', email);
         setDocuments([]);
         setChatSessions([]);
-        setSavedHighlightsMap(INITIAL_SAVED_HIGHLIGHTS);
+        setSavedHighlightsMap(EMPTY_HIGHLIGHTS);
       }
     } catch (e) {}
   }, [currentUser]);
@@ -703,28 +647,12 @@ export default function App() {
     } catch (err: any) {
       if (analysisReqId.current !== startReqId) return;
       console.error('Analysis error:', err);
-      if (SAMPLE_ANALYSES[doc.id]) {
-        // Sample documents keep their bundled walkthrough, but it is clearly
-        // labelled as sample data (never presented as a live AI response).
-        setActiveAnalysis({ ...SAMPLE_ANALYSES[doc.id], isSampleData: true });
-      } else {
-        setActiveAnalysis(null);
-        setAnalysisError(
-          err.message || 'We couldn’t read this document. Please try another file or a clearer scan.'
-        );
-      }
+      setActiveAnalysis(null);
+      setAnalysisError(
+        err.message || 'We couldn’t read this document. Please try another file or a clearer scan.'
+      );
     } finally {
       setIsAnalyzing(false);
-    }
-  };
-
-  const handleQuickLoadSample = (sample: DocumentMetadata) => {
-    setActiveDocument(sample);
-    if (SAMPLE_ANALYSES[sample.id]) {
-      setActiveAnalysis(SAMPLE_ANALYSES[sample.id]);
-      setCurrentView('viewer');
-    } else {
-      handleStartAnalysis(sample);
     }
   };
 
@@ -784,11 +712,7 @@ export default function App() {
     const doc = documents.find((d) => d.id === id);
     if (doc) {
       setActiveDocument(doc);
-      if (SAMPLE_ANALYSES[doc.id]) {
-        setActiveAnalysis(SAMPLE_ANALYSES[doc.id]);
-      } else {
-        handleStartAnalysis(doc);
-      }
+      handleStartAnalysis(doc);
       setCurrentView('viewer');
     }
   };
@@ -877,7 +801,7 @@ export default function App() {
             <span className="text-[#71717A] hidden sm:inline">Sign in to save this analysis to your history.</span>
           </div>
           <a
-            href="/"
+            href="./"
             className="shrink-0 rounded-lg bg-[#7C3AED] hover:bg-[#9333EA] transition-colors px-3 py-1.5 text-xs font-semibold text-white"
           >
             Sign in
@@ -1311,15 +1235,10 @@ export default function App() {
                   return updated;
                 });
               }}
-              onQuickLoadSample={handleQuickLoadSample}
               language={language}
               onOpenViewer={(doc) => {
                 setActiveDocument(doc);
-                if (SAMPLE_ANALYSES[doc.id]) {
-                  setActiveAnalysis(SAMPLE_ANALYSES[doc.id]);
-                } else {
-                  handleStartAnalysis(doc);
-                }
+                handleStartAnalysis(doc);
                 setCurrentView('viewer');
               }}
               activeDocument={activeDocument}
@@ -1402,7 +1321,6 @@ export default function App() {
                           return updated;
                         });
                       }}
-                      onQuickLoadSample={handleQuickLoadSample}
                       language={language}
                       onOpenViewer={(doc) => {
                         setActiveDocument(doc);
@@ -1484,7 +1402,6 @@ export default function App() {
               <div className="mb-6">
                 <UploadDropzone
                   onDocumentReady={handleStartAnalysis}
-                  onQuickLoadSample={handleQuickLoadSample}
                   language={language}
                 />
               </div>

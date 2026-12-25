@@ -32,7 +32,6 @@ import {
   Ban
 } from 'lucide-react';
 import { ClariAIEmblem } from './ClariAILogo';
-import { API_BASE } from '../services/apiBase';
 import {
   KnowledgeItem,
   RegisteredUser,
@@ -68,9 +67,8 @@ type AdminTab =
   | 'overview'
   | 'knowledge'
   | 'users'
-  | 'admin-management'
-  | 'docs'
   | 'activity'
+  | 'admin-management'
   | 'settings';
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -111,16 +109,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [bulkDataInput, setBulkDataInput] = useState('');
   const [autoSplitSentences, setAutoSplitSentences] = useState(true);
   const [feedSuccessMessage, setFeedSuccessMessage] = useState<string | null>(null);
-
-  // Live AI Question Verification on Fed Data
-  const [liveTestQuery, setLiveTestQuery] = useState('Who developed ClariAI?');
-  const [liveTestResult, setLiveTestResult] = useState<string | null>(null);
-  const [isLiveTesting, setIsLiveTesting] = useState(false);
-
-  // Interactive AI Knowledge Simulator
-  const [simQuery, setSimQuery] = useState('Who developed ClariAI?');
-  const [simResult, setSimResult] = useState<string | null>(null);
-  const [isSimulating, setIsSimulating] = useState(false);
 
   // Security gate: Verify if current user is authorized administrator
   const isAuthorized =
@@ -289,54 +277,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  // Run live test against real /api/chat to verify AI answers using the fed data
-  const handleRunLiveTest = async () => {
-    if (!liveTestQuery.trim()) return;
-    setIsLiveTesting(true);
-    setLiveTestResult(null);
-    try {
-      const res = await fetch(`${API_BASE}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: liveTestQuery.trim() }),
-      });
-      const data = await res.json();
-      setLiveTestResult(data.answer || 'No response generated.');
-    } catch (err: any) {
-      setLiveTestResult(`Error testing question: ${err.message || err}`);
-    } finally {
-      setIsLiveTesting(false);
-    }
-  };
-
-  // Test knowledge matching simulator
-  const handleRunSimulation = () => {
-    setIsSimulating(true);
-    setTimeout(() => {
-      const q = simQuery.toLowerCase();
-      const matched = knowledgeItems.filter(
-        (item) =>
-          item.status === 'active' &&
-          (item.content.toLowerCase().includes('sribarath') ||
-            item.title.toLowerCase().includes('about') ||
-            q.includes('develop') ||
-            q.includes('who') ||
-            q.includes('clariai'))
-      );
-
-      if (matched.length > 0) {
-        setSimResult(
-          `[Grounding Matched: "${matched[0].title}"]\n\n"${matched[0].content}"\n\nClariAI will seamlessly use this official admin knowledge to answer the user query accurately.`
-        );
-      } else {
-        setSimResult(
-          `No matching active knowledge found for query "${simQuery}". ClariAI will fall back to general AI knowledge.`
-        );
-      }
-      setIsSimulating(false);
-    }, 400);
-  };
-
   // Filtered knowledge items
   const filteredKnowledge = useMemo(() => {
     return knowledgeItems.filter((item) => {
@@ -448,9 +388,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               { id: 'overview', label: 'Overview', icon: Sliders },
               { id: 'knowledge', label: 'ClariAI Knowledge', icon: BookOpen, badge: knowledgeItems.length },
               { id: 'users', label: 'User Management', icon: Users, badge: usersList.length },
-              { id: 'admin-management', label: 'Admin Management', icon: Shield },
-              { id: 'docs', label: 'Knowledge Simulator', icon: Sparkles },
               { id: 'activity', label: 'Activity Logs', icon: Activity, badge: activityLogs.length },
+              { id: 'admin-management', label: 'Admin Management', icon: Shield },
               { id: 'settings', label: 'Security & System', icon: Settings },
             ].map((tab) => {
               const Icon = tab.icon;
@@ -515,7 +454,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {/* TAB 1: OVERVIEW MATCHING SCREEN 6 */}
               {activeTab === 'overview' && (
                 <div className="space-y-6 animate-in fade-in duration-150">
-                  {/* 4 Stat Cards in a row matching Screen 6 */}
+                  {/* 4 Real Stat Cards */}
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
                     {/* 1. Total Users */}
                     <div className="p-4 rounded-2xl bg-[#191920] border border-[#30303A] flex items-center gap-3.5 shadow-md">
@@ -523,22 +462,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <Users className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[11px] text-[#A1A1AA] block leading-tight">Total Users</span>
+                        <span className="text-[11px] text-[#A1A1AA] block leading-tight">Registered Users</span>
                         <span className="text-xl sm:text-2xl font-extrabold text-[#F5F5F7] tracking-tight">
-                          {usersList.length > 0 ? usersList.length : '245'}
+                          {usersList.length}
                         </span>
                       </div>
                     </div>
 
-                    {/* 2. Total Chats */}
+                    {/* 2. Active Users */}
                     <div className="p-4 rounded-2xl bg-[#191920] border border-[#30303A] flex items-center gap-3.5 shadow-md">
                       <div className="w-10 h-10 rounded-xl bg-[#10B981]/20 border border-[#10B981]/40 flex items-center justify-center text-[#10B981] shrink-0">
-                        <MessageSquare className="w-5 h-5" />
+                        <UserCheck className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[11px] text-[#A1A1AA] block leading-tight">Total Chats</span>
+                        <span className="text-[11px] text-[#A1A1AA] block leading-tight">Active Users</span>
                         <span className="text-xl sm:text-2xl font-extrabold text-[#F5F5F7] tracking-tight">
-                          1.2K
+                          {usersList.filter((u) => u.accountStatus === 'active').length}
                         </span>
                       </div>
                     </div>
@@ -551,20 +490,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div>
                         <span className="text-[11px] text-[#A1A1AA] block leading-tight">Knowledge Entries</span>
                         <span className="text-xl sm:text-2xl font-extrabold text-[#F5F5F7] tracking-tight">
-                          {knowledgeItems.length > 0 ? knowledgeItems.length : '24'}
+                          {knowledgeItems.length}
                         </span>
                       </div>
                     </div>
 
-                    {/* 4. Active Today */}
+                    {/* 4. Audit Records */}
                     <div className="p-4 rounded-2xl bg-[#191920] border border-[#30303A] flex items-center gap-3.5 shadow-md">
                       <div className="w-10 h-10 rounded-xl bg-[#F59E0B]/20 border border-[#F59E0B]/40 flex items-center justify-center text-[#F59E0B] shrink-0">
                         <Activity className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[11px] text-[#A1A1AA] block leading-tight">Active Today</span>
+                        <span className="text-[11px] text-[#A1A1AA] block leading-tight">Audit Logs</span>
                         <span className="text-xl sm:text-2xl font-extrabold text-[#F5F5F7] tracking-tight">
-                          82
+                          {activityLogs.length}
                         </span>
                       </div>
                     </div>
@@ -622,37 +561,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </button>
                       </div>
 
-                      {/* Event list */}
+                      {/* Real Activity Log list */}
                       <div className="space-y-3 text-xs">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-[#7C3AED]/20 text-[#C4B5FD] flex items-center justify-center shrink-0">
-                              <Users className="w-3.5 h-3.5" />
-                            </div>
-                            <span className="text-[#F5F5F7] font-medium">New user signed in</span>
+                        {activityLogs.length === 0 ? (
+                          <div className="text-xs text-[#71717A] py-3">
+                            No recent administrative activity recorded yet.
                           </div>
-                          <span className="text-[11px] text-[#71717A]">2 min ago</span>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-[#7C3AED]/20 text-[#C4B5FD] flex items-center justify-center shrink-0">
-                              <FileText className="w-3.5 h-3.5" />
+                        ) : (
+                          activityLogs.slice(0, 3).map((log) => (
+                            <div key={log.id} className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-7 h-7 rounded-lg bg-[#7C3AED]/20 text-[#C4B5FD] flex items-center justify-center shrink-0">
+                                  <Shield className="w-3.5 h-3.5" />
+                                </div>
+                                <span className="text-[#F5F5F7] font-medium truncate">
+                                  {log.action}: {log.target}
+                                </span>
+                              </div>
+                              <span className="text-[11px] text-[#71717A] shrink-0">
+                                {new Date(log.timestamp).toLocaleDateString()}
+                              </span>
                             </div>
-                            <span className="text-[#F5F5F7] font-medium">Agreement analyzed</span>
-                          </div>
-                          <span className="text-[11px] text-[#71717A]">5 min ago</span>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-[#7C3AED]/20 text-[#C4B5FD] flex items-center justify-center shrink-0">
-                              <Shield className="w-3.5 h-3.5" />
-                            </div>
-                            <span className="text-[#F5F5F7] font-medium">Document uploaded</span>
-                          </div>
-                          <span className="text-[11px] text-[#71717A]">10 min ago</span>
-                        </div>
+                          ))
+                        )}
                       </div>
                     </div>
                   </div>
@@ -811,53 +742,7 @@ e.g. ClariAI uses Gemini AI to analyze loan agreements, hidden APR penalties, an
                     )}
                   </div>
 
-                  {/* 2. LIVE QUESTION VERIFICATION ON FED DATA */}
-                  <div className="p-4 rounded-2xl bg-[#191920] border border-[#30303A] space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs font-bold text-white">
-                        <CheckCircle2 className="w-4 h-4 text-[#C4B5FD]" />
-                        <span>Test Any Question on Fed Data</span>
-                      </div>
-                      <span className="text-[10px] text-zinc-500">Live AI Response Check</span>
-                    </div>
-
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={liveTestQuery}
-                        onChange={(e) => setLiveTestQuery(e.target.value)}
-                        placeholder="e.g. Who developed ClariAI? Or ask anything from your fed data..."
-                        className="flex-1 bg-[#14141B] border border-[#30303A] rounded-xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-hidden focus:border-[#7C3AED]"
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleRunLiveTest();
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={handleRunLiveTest}
-                        disabled={isLiveTesting || !liveTestQuery.trim()}
-                        className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-[#30303A] shrink-0"
-                      >
-                        {isLiveTesting ? (
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Sparkles className="w-3.5 h-3.5 text-[#C4B5FD]" />
-                        )}
-                        <span>{isLiveTesting ? 'Thinking...' : 'Ask ClariAI'}</span>
-                      </button>
-                    </div>
-
-                    {liveTestResult && (
-                      <div className="p-3 rounded-xl bg-zinc-900 border border-[#30303A] text-xs text-zinc-200 leading-relaxed space-y-1 animate-in fade-in">
-                        <div className="text-[10px] uppercase font-mono text-[#C4B5FD] font-semibold">
-                          ClariAI Answer:
-                        </div>
-                        <p className="whitespace-pre-line">{liveTestResult}</p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 3. CURRENT LEARNED KNOWLEDGE FACTS LIST */}
+                  {/* 2. CURRENT LEARNED KNOWLEDGE FACTS LIST */}
                   <div className="space-y-3 pt-2">
                     <div className="flex items-center justify-between">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
@@ -1197,76 +1082,6 @@ e.g. ClariAI uses Gemini AI to analyze loan agreements, hidden APR penalties, an
                         Only requests authenticated as <span className="font-mono text-zinc-200">{AUTHORIZED_ADMIN_EMAIL}</span> can modify knowledge records, inspect user metrics, or access administrative endpoints.
                       </p>
                     </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 5: KNOWLEDGE SIMULATOR */}
-              {activeTab === 'docs' && (
-                <div className="space-y-6 animate-in fade-in duration-150">
-                  <div className="pb-3 border-b border-[#30303A]">
-                    <h2 className="text-lg font-bold text-white">AI Knowledge Grounding Simulator</h2>
-                    <p className="text-xs text-zinc-400">
-                      Test how ClariAI accesses and cites administrator-fed knowledge without modifying application code.
-                    </p>
-                  </div>
-
-                  <div className="p-5 rounded-3xl bg-[#191920] border border-[#30303A] space-y-4">
-                    <div className="space-y-2">
-                      <label className="block text-xs font-semibold text-zinc-300">
-                        Test Query to ClariAI
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={simQuery}
-                          onChange={(e) => setSimQuery(e.target.value)}
-                          placeholder="e.g. Who developed ClariAI?"
-                          className="flex-1 bg-[#14141B] border border-[#30303A] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-hidden focus:border-[#7C3AED]"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleRunSimulation}
-                          disabled={isSimulating}
-                          className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>{isSimulating ? 'Evaluating...' : 'Simulate'}</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Pre-made quick queries */}
-                    <div className="flex flex-wrap gap-1.5 text-[11px]">
-                      {[
-                        'Who developed ClariAI?',
-                        'Which college is ClariAI associated with?',
-                        'Tell me about the developer of ClariAI',
-                      ].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => {
-                            setSimQuery(preset);
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[10px] transition-colors cursor-pointer border border-[#30303A]"
-                        >
-                          {preset}
-                        </button>
-                      ))}
-                    </div>
-
-                    {simResult && (
-                      <div className="p-4 rounded-2xl bg-zinc-900 border border-[#30303A] space-y-2 animate-in fade-in duration-150">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-[#C4B5FD]">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                          <span>Grounding Verification Result</span>
-                        </div>
-                        <div className="text-xs text-zinc-200 leading-relaxed whitespace-pre-line font-mono bg-zinc-950/70 p-3 rounded-xl border border-[#30303A]">
-                          {simResult}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
               )}

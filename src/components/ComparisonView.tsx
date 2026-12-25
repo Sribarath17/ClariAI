@@ -70,15 +70,15 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
 
   // Optional user requirements
   const [loanPrefs, setLoanPrefs] = useState<LoanPreferences>({
-    requiredAmount: '₹5,00,000',
-    preferredTenure: '5 Years',
-    maxMonthlyEMI: '₹12,000',
+    requiredAmount: '',
+    preferredTenure: '',
+    maxMonthlyEMI: '',
     mainPriority: 'flexible_repayment',
   });
 
   const [insurancePrefs, setInsurancePrefs] = useState<InsurancePreferences>({
-    requiredCoverage: '₹10,00,000',
-    annualBudget: '₹20,000',
+    requiredCoverage: '',
+    annualBudget: '',
     mainPriority: 'lower_deductible',
   });
 
@@ -160,270 +160,99 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
         </div>
       </div>
 
-      {/* Primary Highlight Cards matching Screen 5 */}
-      {category === 'Loan' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Card 1: Loan Summary */}
-          <div className="bg-[#191920] rounded-2xl border border-[#30303A] p-5 sm:p-6 shadow-xl space-y-5">
+      {/* Real Uploaded Documents Overview (replaces static placeholder figures) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-[#191920] rounded-2xl border border-[#30303A] p-5 sm:p-6 shadow-xl space-y-4">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#7C3AED]/20 border border-[#7C3AED]/40 flex items-center justify-center text-[#C4B5FD]">
-                <Landmark className="w-5 h-5" />
-              </div>
-              <h2 className="text-base sm:text-lg font-bold text-[#F5F5F7]">
-                Loan Summary
-              </h2>
-            </div>
-
-            {/* Metrics grid */}
-            <div className="grid grid-cols-3 gap-3 pt-1 border-t border-[#30303A]">
-              <div>
-                <span className="text-[11px] text-[#A1A1AA] block">Loan Amount</span>
-                <span className="text-base sm:text-lg font-extrabold text-[#F5F5F7] mt-0.5 block">
-                  ₹5,00,000
-                </span>
+                {category === 'Loan' ? <Landmark className="w-5 h-5" /> : <Shield className="w-5 h-5" />}
               </div>
               <div>
-                <span className="text-[11px] text-[#A1A1AA] block">Interest Rate</span>
-                <span className="text-base sm:text-lg font-extrabold text-[#F5F5F7] mt-0.5 block">
-                  8.5% p.a.
-                </span>
-              </div>
-              <div>
-                <span className="text-[11px] text-[#A1A1AA] block">Tenure</span>
-                <span className="text-base sm:text-lg font-extrabold text-[#F5F5F7] mt-0.5 block">
-                  5 Years
-                </span>
-              </div>
-            </div>
-
-            {/* Key Points */}
-            <div className="space-y-2.5 pt-2 border-t border-[#30303A]">
-              <span className="text-xs font-bold text-[#F5F5F7] block">Key Points</span>
-              <ul className="space-y-2 text-xs text-[#F5F5F7]">
-                <li className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-full bg-[#10B981]/20 text-[#10B981] flex items-center justify-center shrink-0">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </div>
-                  <span>Monthly EMI: <strong className="text-white">₹10,758</strong></span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-full bg-[#10B981]/20 text-[#10B981] flex items-center justify-center shrink-0">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </div>
-                  <span>Processing Fee: <strong className="text-white">₹2,500</strong></span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-full bg-[#10B981]/20 text-[#10B981] flex items-center justify-center shrink-0">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </div>
-                  <span>Prepayment Allowed</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Card 2: Important Conditions */}
-          <div className="bg-[#191920] rounded-2xl border border-[#30303A] p-5 sm:p-6 shadow-xl flex flex-col justify-between space-y-5">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-4 flex-1">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#7C3AED]/20 border border-[#7C3AED]/40 flex items-center justify-center text-[#C4B5FD]">
-                    <Shield className="w-5 h-5" />
-                  </div>
-                  <h2 className="text-base sm:text-lg font-bold text-[#F5F5F7]">
-                    Important Conditions
-                  </h2>
-                </div>
-
-                {/* Condition rows matching Screen 5 */}
-                <div className="space-y-3 pt-1 border-t border-[#30303A] text-xs">
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-[#20202A] text-[#C4B5FD] flex items-center justify-center shrink-0 mt-0.5">
-                      <Calendar className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <span className="text-[#A1A1AA] block text-[11px]">Late Payment Charge</span>
-                      <span className="text-[#F5F5F7] font-semibold">2% per month</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-[#20202A] text-[#C4B5FD] flex items-center justify-center shrink-0 mt-0.5">
-                      <Zap className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <span className="text-[#A1A1AA] block text-[11px]">Foreclosure Charges</span>
-                      <span className="text-[#F5F5F7] font-semibold">Up to 3%</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-[#20202A] text-[#C4B5FD] flex items-center justify-center shrink-0 mt-0.5">
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <span className="text-[#A1A1AA] block text-[11px]">Auto Renewal</span>
-                      <span className="text-[#F5F5F7] font-semibold">Not applicable</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3D-styled Loan Paper + Coins Graphic matching Screen 5 */}
-              <div className="hidden sm:flex flex-col items-center justify-center shrink-0 pt-2 pr-1">
-                <div className="relative w-24 h-28">
-                  {/* Document Card */}
-                  <div className="absolute top-0 right-1 w-18 h-22 rounded-lg bg-gradient-to-br from-slate-200 via-slate-300 to-slate-400 p-2 shadow-2xl rotate-3 border border-white/60 flex flex-col justify-between">
-                    <div>
-                      <div className="text-[9px] font-black tracking-widest text-slate-800 text-center border-b border-slate-400/50 pb-0.5">
-                        LOAN
-                      </div>
-                      <div className="space-y-1 pt-1.5">
-                        <div className="h-1 bg-slate-500/40 rounded-full w-full" />
-                        <div className="h-1 bg-slate-500/30 rounded-full w-4/5" />
-                        <div className="h-1 bg-slate-500/30 rounded-full w-3/4" />
-                      </div>
-                    </div>
-                    <div className="flex justify-end">
-                      <div className="w-3.5 h-3.5 rounded-full bg-[#7C3AED]/50 border border-[#7C3AED]" />
-                    </div>
-                  </div>
-
-                  {/* Coin Cylinders */}
-                  <div className="absolute -bottom-1 -left-1 flex items-end">
-                    <div className="flex flex-col -space-y-1.5">
-                      <div className="w-7 h-2.5 rounded-full bg-gradient-to-r from-purple-300 via-indigo-200 to-purple-300 shadow-sm border border-purple-200/60" />
-                      <div className="w-7 h-2.5 rounded-full bg-gradient-to-r from-purple-400 via-indigo-300 to-purple-400 shadow-sm border border-purple-300/50" />
-                      <div className="w-7 h-2.5 rounded-full bg-gradient-to-r from-purple-500 via-indigo-400 to-purple-500 shadow-sm border border-purple-400/40" />
-                      <div className="w-7 h-2.5 rounded-full bg-gradient-to-r from-purple-600 via-indigo-500 to-purple-600 shadow-md border border-purple-500/30" />
-                    </div>
-                    <div className="flex flex-col -space-y-1.5 -ml-1.5">
-                      <div className="w-8 h-3 rounded-full bg-gradient-to-r from-purple-200 via-indigo-100 to-purple-200 shadow-sm border border-purple-100/70" />
-                      <div className="w-8 h-3 rounded-full bg-gradient-to-r from-purple-300 via-indigo-200 to-purple-300 shadow-sm border border-purple-200/60" />
-                      <div className="w-8 h-3 rounded-full bg-gradient-to-r from-purple-400 via-indigo-300 to-purple-400 shadow-sm border border-purple-300/50" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Note box */}
-            <div className="flex items-center gap-2 p-2.5 rounded-xl bg-[#20202A] border border-[#30303A] text-[11px] text-[#A1A1AA]">
-              <Info className="w-3.5 h-3.5 text-[#C4B5FD] shrink-0" />
-              <span>Note: Check all terms in the original agreement.</span>
-            </div>
-          </div>
-        </div>
-      ) : (
-        /* Insurance Analysis Highlights */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-[#191920] rounded-2xl border border-[#30303A] p-5 sm:p-6 shadow-xl space-y-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#7C3AED]/20 border border-[#7C3AED]/40 flex items-center justify-center text-[#C4B5FD]">
-                <Shield className="w-5 h-5" />
-              </div>
-              <h2 className="text-base sm:text-lg font-bold text-[#F5F5F7]">
-                Insurance Policy Summary
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3 pt-1 border-t border-[#30303A]">
-              <div>
-                <span className="text-[11px] text-[#A1A1AA] block">Sum Insured</span>
-                <span className="text-base sm:text-lg font-extrabold text-[#F5F5F7] mt-0.5 block">
-                  ₹10,00,000
-                </span>
-              </div>
-              <div>
-                <span className="text-[11px] text-[#A1A1AA] block">Annual Premium</span>
-                <span className="text-base sm:text-lg font-extrabold text-[#F5F5F7] mt-0.5 block">
-                  ₹18,400
-                </span>
-              </div>
-              <div>
-                <span className="text-[11px] text-[#A1A1AA] block">Policy Tenure</span>
-                <span className="text-base sm:text-lg font-extrabold text-[#F5F5F7] mt-0.5 block">
-                  1 Year
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-2.5 pt-2 border-t border-[#30303A]">
-              <span className="text-xs font-bold text-[#F5F5F7] block">Key Coverage Benefits</span>
-              <ul className="space-y-2 text-xs text-[#F5F5F7]">
-                <li className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-full bg-[#10B981]/20 text-[#10B981] flex items-center justify-center shrink-0">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </div>
-                  <span>Room Rent: <strong className="text-white">No Sub-limit</strong></span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-full bg-[#10B981]/20 text-[#10B981] flex items-center justify-center shrink-0">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </div>
-                  <span>Co-payment: <strong className="text-white">Zero Co-pay</strong></span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-full bg-[#10B981]/20 text-[#10B981] flex items-center justify-center shrink-0">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </div>
-                  <span>Pre / Post Hospitalization: 60 / 90 Days</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="bg-[#191920] rounded-2xl border border-[#30303A] p-5 sm:p-6 shadow-xl flex flex-col justify-between space-y-5">
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#7C3AED]/20 border border-[#7C3AED]/40 flex items-center justify-center text-[#C4B5FD]">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <h2 className="text-base sm:text-lg font-bold text-[#F5F5F7]">
-                  Waiting Periods & Exclusions
+                <h2 className="text-base font-bold text-[#F5F5F7]">
+                  {category} Documents Ready
                 </h2>
+                <p className="text-[11px] text-[#A1A1AA]">
+                  Real files uploaded to your library
+                </p>
               </div>
+            </div>
+            <span className="text-2xl font-extrabold text-[#F5F5F7]">
+              {filteredDocs.length}
+            </span>
+          </div>
 
-              <div className="space-y-3 pt-1 border-t border-[#30303A] text-xs">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-[#20202A] text-[#C4B5FD] flex items-center justify-center shrink-0 mt-0.5">
-                    <Clock className="w-3.5 h-3.5" />
+          {filteredDocs.length > 0 ? (
+            <div className="space-y-2 pt-2 border-t border-[#30303A]">
+              {filteredDocs.slice(0, 3).map((doc) => (
+                <div
+                  key={doc.id}
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#14141B] border border-[#30303A] text-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText className="w-3.5 h-3.5 text-[#C4B5FD] shrink-0" />
+                    <span className="font-medium text-[#F5F5F7] truncate">
+                      {doc.name.replace('.pdf', '').replace(/_/g, ' ')}
+                    </span>
                   </div>
-                  <div>
-                    <span className="text-[#A1A1AA] block text-[11px]">Initial Waiting Period</span>
-                    <span className="text-[#F5F5F7] font-semibold">30 Days (Accident covered day 1)</span>
-                  </div>
+                  {onOpenAnalysis && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenAnalysis(doc.id)}
+                      className="text-[11px] text-[#C4B5FD] hover:text-white font-semibold shrink-0 cursor-pointer"
+                    >
+                      Inspect →
+                    </button>
+                  )}
                 </div>
+              ))}
+            </div>
+          ) : (
+            <div className="p-3.5 rounded-xl bg-[#14141B] border border-[#30303A] text-xs text-[#A1A1AA]">
+              No {category.toLowerCase()} documents uploaded yet. Upload {category.toLowerCase()} agreements in <strong className="text-[#F5F5F7]">Documents</strong> to extract real terms and compare them here.
+            </div>
+          )}
+        </div>
 
-                <div className="flex items-start gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-[#20202A] text-[#C4B5FD] flex items-center justify-center shrink-0 mt-0.5">
-                    <Calendar className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <span className="text-[#A1A1AA] block text-[11px]">Pre-existing Conditions</span>
-                    <span className="text-[#F5F5F7] font-semibold">24 Months waiting period</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-[#20202A] text-[#C4B5FD] flex items-center justify-center shrink-0 mt-0.5">
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B]" />
-                  </div>
-                  <div>
-                    <span className="text-[#A1A1AA] block text-[11px]">Standard Exclusions</span>
-                    <span className="text-[#F5F5F7] font-semibold">Cosmetic, experimental, non-allopathic</span>
-                  </div>
-                </div>
+        <div className="bg-[#191920] rounded-2xl border border-[#30303A] p-5 sm:p-6 shadow-xl flex flex-col justify-between space-y-4">
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#7C3AED]/20 border border-[#7C3AED]/40 flex items-center justify-center text-[#C4B5FD]">
+                <Scale className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-[#F5F5F7]">
+                  What ClariAI Compares
+                </h2>
+                <p className="text-[11px] text-[#A1A1AA]">
+                  Strictly factual terms extracted from your files
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 p-2.5 rounded-xl bg-[#20202A] border border-[#30303A] text-[11px] text-[#A1A1AA]">
-              <Info className="w-3.5 h-3.5 text-[#C4B5FD] shrink-0" />
-              <span>Note: Cashless hospitalization requires prior notification to the TPA desk.</span>
-            </div>
+            <ul className="space-y-2 pt-2 border-t border-[#30303A] text-xs text-[#A1A1AA]">
+              {category === 'Loan' ? (
+                <>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" /><span>Principal amount, APR / interest rate, tenure &amp; monthly EMI</span></li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" /><span>Processing fees, late-payment penalties &amp; foreclosure charges</span></li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" /><span>Prepayment conditions, collateral &amp; default risks</span></li>
+                </>
+              ) : (
+                <>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" /><span>Sum insured, annual premium, tenure &amp; room-rent limits</span></li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" /><span>Deductibles, co-payment rules &amp; pre/post hospitalization</span></li>
+                  <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" /><span>Waiting periods, standard exclusions &amp; claim conditions</span></li>
+                </>
+              )}
+            </ul>
+          </div>
+
+          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-[#20202A] border border-[#30303A] text-[11px] text-[#A1A1AA]">
+            <Info className="w-3.5 h-3.5 text-[#C4B5FD] shrink-0" />
+            <span>ClariAI never invents values absent from your uploaded agreements.</span>
           </div>
         </div>
-      )}
+      </div>
 
       {/* Document Picker & Comparison Tool */}
       <div className="bg-[#191920] rounded-2xl border border-[#30303A] p-5 sm:p-6 shadow-xl space-y-4">
@@ -491,18 +320,20 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
                 <label className="text-[#A1A1AA] block mb-1 text-[11px]">Required Amount</label>
                 <input
                   type="text"
+                  placeholder="e.g. ₹5,00,000"
                   value={loanPrefs.requiredAmount}
                   onChange={(e) => setLoanPrefs({ ...loanPrefs, requiredAmount: e.target.value })}
-                  className="w-full bg-[#14141B] border border-[#30303A] rounded-lg p-2 text-[#F5F5F7] text-xs focus:outline-hidden focus:border-[#7C3AED]"
+                  className="w-full bg-[#14141B] border border-[#30303A] rounded-lg p-2 text-[#F5F5F7] placeholder-[#71717A] text-xs focus:outline-hidden focus:border-[#7C3AED]"
                 />
               </div>
               <div>
                 <label className="text-[#A1A1AA] block mb-1 text-[11px]">Preferred Tenure</label>
                 <input
                   type="text"
+                  placeholder="e.g. 5 Years"
                   value={loanPrefs.preferredTenure}
                   onChange={(e) => setLoanPrefs({ ...loanPrefs, preferredTenure: e.target.value })}
-                  className="w-full bg-[#14141B] border border-[#30303A] rounded-lg p-2 text-[#F5F5F7] text-xs focus:outline-hidden focus:border-[#7C3AED]"
+                  className="w-full bg-[#14141B] border border-[#30303A] rounded-lg p-2 text-[#F5F5F7] placeholder-[#71717A] text-xs focus:outline-hidden focus:border-[#7C3AED]"
                 />
               </div>
               <div>
@@ -524,18 +355,20 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
                 <label className="text-[#A1A1AA] block mb-1 text-[11px]">Required Coverage</label>
                 <input
                   type="text"
+                  placeholder="e.g. ₹10,00,000"
                   value={insurancePrefs.requiredCoverage}
                   onChange={(e) => setInsurancePrefs({ ...insurancePrefs, requiredCoverage: e.target.value })}
-                  className="w-full bg-[#14141B] border border-[#30303A] rounded-lg p-2 text-[#F5F5F7] text-xs focus:outline-hidden focus:border-[#7C3AED]"
+                  className="w-full bg-[#14141B] border border-[#30303A] rounded-lg p-2 text-[#F5F5F7] placeholder-[#71717A] text-xs focus:outline-hidden focus:border-[#7C3AED]"
                 />
               </div>
               <div>
                 <label className="text-[#A1A1AA] block mb-1 text-[11px]">Annual Budget</label>
                 <input
                   type="text"
+                  placeholder="e.g. ₹20,000"
                   value={insurancePrefs.annualBudget}
                   onChange={(e) => setInsurancePrefs({ ...insurancePrefs, annualBudget: e.target.value })}
-                  className="w-full bg-[#14141B] border border-[#30303A] rounded-lg p-2 text-[#F5F5F7] text-xs focus:outline-hidden focus:border-[#7C3AED]"
+                  className="w-full bg-[#14141B] border border-[#30303A] rounded-lg p-2 text-[#F5F5F7] placeholder-[#71717A] text-xs focus:outline-hidden focus:border-[#7C3AED]"
                 />
               </div>
               <div>

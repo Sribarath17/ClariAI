@@ -52,22 +52,32 @@ SIMPLE-ENGLISH STYLE (ALWAYS APPLY):
 - Never use stiff filler: "aforementioned", "hereunder", "as per", "kindly", "be advised".
 - If something is not stated or you are unsure, say it plainly: "The document doesn't mention this." — no guesswork.`;
 
-export function isDocumentQuery(query: string, hasNewDocUpload: boolean): boolean {
+export function isDocumentQuery(
+  query: string,
+  hasNewDocUpload: boolean,
+  hasActiveDoc: boolean = false
+): boolean {
   if (hasNewDocUpload) return true;
-  const q = query.toLowerCase().trim();
+  const q = query.toLowerCase().replace(/[^a-z0-9? ]/g, '').trim();
   if (!q) return true;
   const commonConversational = [
     'hi', 'hello', 'hey', 'how are you', 'how are you?', 'who are you', 'who are you?',
     'good morning', 'good evening', 'good afternoon', 'what can you do', 'what can you do?',
-    'help', 'thanks', 'thank you', 'bye', 'goodbye', 'test'
+    'help', 'thanks', 'thank you', 'bye', 'goodbye'
   ];
   if (commonConversational.includes(q)) return false;
+
+  // Whenever a document is active/cached in the current session, treat any
+  // non-greeting question (e.g. "summarize this", "what are the risks?") as
+  // grounded in that document rather than dropping the document context.
+  if (hasActiveDoc) return true;
 
   const docKeywords = [
     'document', 'doc', 'agreement', 'contract', 'loan', 'insurance', 'policy', 'emi',
     'interest', 'clause', 'penalty', 'terms', 'condition', 'page', 'section', 'coverage',
     'premium', 'deductible', 'foreclosure', 'repayment', 'borrower', 'lender', 'sign',
-    'source', 'fee', 'charge', 'rate', 'cancel', 'tenure', 'collateral'
+    'source', 'fee', 'charge', 'rate', 'cancel', 'tenure', 'collateral',
+    'summarize', 'summary', 'risk', 'warning', 'exclusion', 'waiting', 'refund', 'renewal'
   ];
   return docKeywords.some((k) => q.includes(k));
 }
@@ -135,7 +145,10 @@ export function buildChatContext(body: any, uid: string | null, knowledgeBase: s
     setCachedDocument(cachedDoc);
   }
 
-  const isDocumentChat = Boolean(cachedDoc && (cachedDoc.text || cachedDoc.fileBase64) && isDocumentQuery(userQuery, hasNewUpload));
+  const hasDocContent = Boolean(cachedDoc && (cachedDoc.text || cachedDoc.fileBase64));
+  const isDocumentChat = Boolean(
+    hasDocContent && isDocumentQuery(userQuery, hasNewUpload, hasDocContent)
+  );
   const rawTurns: Array<{ role: 'user' | 'model'; parts?: any[]; text?: string }> = [];
   let systemPrompt = '';
 
@@ -154,10 +167,10 @@ Rules:
     const isSimpleGreeting = ['hi', 'hello', 'hey', 'how are you', 'who are you', 'good morning'].includes(userQuery.toLowerCase().replace(/[^a-z ]/g, '').trim());
     const recentHistory = isSimpleGreeting ? [] : (Array.isArray(history) ? history.slice(-MAX_HISTORY_TURNS) : []);
     for (const msg of recentHistory) {
-      if (msg.role && msg.text) {
+      if (msg?.role && msg?.text) {
         rawTurns.push({
           role: msg.role === 'assistant' ? 'model' : 'user',
-          text: msg.text,
+          text: String(msg.text).slice(0, 6000),
         });
       }
     }
@@ -197,10 +210,10 @@ DOCUMENT ANALYSIS RULES:
     // Recent history turns (bounded)
     const recentHistory = Array.isArray(history) ? history.slice(-MAX_HISTORY_TURNS) : [];
     for (const msg of recentHistory) {
-      if (msg.role && msg.text) {
+      if (msg?.role && msg?.text) {
         rawTurns.push({
           role: msg.role === 'assistant' ? 'model' : 'user',
-          text: msg.text,
+          text: String(msg.text).slice(0, 6000),
         });
       }
     }

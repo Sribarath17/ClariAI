@@ -12,7 +12,7 @@ import {
   limit,
 } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase/config';
-import { API_BASE } from './apiBase';
+import { getApiBase } from './apiBase';
 import {
   KnowledgeItem,
   RegisteredUser,
@@ -146,7 +146,7 @@ export async function syncKnowledgeToServer(
 
   try {
     const idToken = await user.getIdToken();
-    const response = await fetch(`${API_BASE}/api/admin/sync-knowledge`, {
+    const response = await fetch(`${getApiBase()}/api/admin/sync-knowledge`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

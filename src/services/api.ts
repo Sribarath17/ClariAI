@@ -1,17 +1,17 @@
-﻿import { DocumentAnalysis, ComparisonResult, DocumentCategory, Language, LoanPreferences, InsurancePreferences, ChatMessage } from '../types/document';
-import { SAMPLE_ANALYSES } from '../data/sampleDocuments';
+import { DocumentAnalysis, ComparisonResult, DocumentCategory, Language, LoanPreferences, InsurancePreferences, ChatMessage } from '../types/document';
 import { auth } from '../firebase/config';
-import { API_BASE } from './apiBase';
+import { getApiBase, isStaticOnlyHost } from './apiBase';
+import { calculateAgreementConfidence } from '../../extension/shared/scoring';
+
+const STATIC_BACKEND_HELP =
+  'AI backend is not connected on this static site. Open Settings → Backend Connection and enter your running ClariAI server URL (e.g. http://localhost:3000 or your HTTPS server URL).';
 
 /**
  * Builds request headers, attaching the signed-in user's Firebase ID token when
  * one is available. The server verifies this token to attribute document and
  * chat requests to their owner; it never trusts a client-supplied user id.
- *
- * If no token can be obtained the request still proceeds; the server then treats
- * it as anonymous and will not expose anyone else's cached document data.
  */
-async function authHeaders(): Promise<Record<string, string>> {
+export async function authHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   try {
     const user = auth.currentUser;
@@ -25,6 +25,22 @@ async function authHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
+async function parseErrorResponse(res: Response, fallback: string): Promise<string> {
+  if ((res.status === 404 || res.status === 405) && isStaticOnlyHost()) {
+    return STATIC_BACKEND_HELP;
+  }
+  try {
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      const err = await res.json();
+      if (err?.error) return String(err.error);
+    }
+  } catch {
+    /* ignore JSON parse failure */
+  }
+  return `${fallback} (HTTP ${res.status})`;
+}
+
 export async function analyzeDocumentAPI(params: {
   documentText?: string;
   fileBase64?: string;
@@ -35,37 +51,26 @@ export async function analyzeDocumentAPI(params: {
   userRequirements?: LoanPreferences | InsurancePreferences | null;
   documentId?: string;
 }): Promise<DocumentAnalysis> {
-  try {
-    const res = await fetch(`${API_BASE}/api/analyze-document`, {
-      method: 'POST',
-      headers: await authHeaders(),
-      body: JSON.stringify(params),
-    });
+  const res = await fetch(`${getApiBase()}/api/analyze-document`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(params),
+  });
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `Server responded with ${res.status}`);
-    }
-
-    const json = await res.json();
-    if (json.data) {
-      return {
-        ...json.data,
-        documentId: params.documentId || 'doc-' + Date.now(),
-        language: params.language,
-        analyzedAt: new Date().toISOString(),
-      };
-    }
-    throw new Error('Invalid response structure from analysis server');
-  } catch (err: any) {
-    console.warn('API call failed or unavailable, checking fallback:', err);
-    // If it's a known sample document, return the rich sample analysis
-    if (params.documentId && SAMPLE_ANALYSES[params.documentId]) {
-      return SAMPLE_ANALYSES[params.documentId];
-    }
-    // Otherwise re-throw error for UI handling
-    throw err;
+  if (!res.ok) {
+    throw new Error(await parseErrorResponse(res, 'Failed to analyze document'));
   }
+
+  const json = await res.json();
+  if (json.data) {
+    return {
+      ...json.data,
+      documentId: params.documentId || 'doc-' + Date.now(),
+      language: params.language,
+      analyzedAt: new Date().toISOString(),
+    };
+  }
+  throw new Error('Invalid response structure from analysis server');
 }
 
 export interface ChatApiResponse {
@@ -85,23 +90,22 @@ export async function sendChatMessageAPI(params: {
   language: Language;
   useSearch?: boolean;
 }): Promise<ChatApiResponse> {
-  const res = await fetch(`${API_BASE}/api/chat`, {
+  const res = await fetch(`${getApiBase()}/api/chat`, {
     method: 'POST',
     headers: await authHeaders(),
     body: JSON.stringify({
       ...params,
-      history: (params.history || []).slice(-8).map((m) => ({ role: m.role, text: m.text })),
+      history: (params.history || []).slice(-10).map((m) => ({ role: m.role, text: m.text })),
     }),
   });
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || `Server responded with ${res.status}`);
+    throw new Error(await parseErrorResponse(res, 'Chat request failed'));
   }
 
   const data = await res.json();
   return {
-    answer: data.answer || "I'm here to help! Ask me anything, or attach a document for deep analysis.",
+    answer: data.answer || "I'm ready. What document or question would you like to review?",
     searchSources: data.searchSources || [],
     webSearchQueries: data.webSearchQueries || [],
   };
@@ -125,16 +129,12 @@ export async function streamChatMessageAPI(
   const headers = await authHeaders();
   const body = JSON.stringify({
     ...params,
-    history: (params.history || []).slice(-8).map((m) => ({ role: m.role, text: m.text })),
+    history: (params.history || []).slice(-10).map((m) => ({ role: m.role, text: m.text })),
   });
 
-  // TRUE TOKEN STREAMING: consume the server's SSE stream so text appears the
-  // instant each token is generated. Previously this awaited the full
-  // non-streaming answer and then replayed it with an artificial 10ms/word
-  // timer, which doubled perceived latency.
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}/api/chat-stream`, {
+    res = await fetch(`${getApiBase()}/api/chat-stream`, {
       method: 'POST',
       headers,
       body,
@@ -142,11 +142,15 @@ export async function streamChatMessageAPI(
     });
   } catch (err: any) {
     if (signal?.aborted || err?.name === 'AbortError') throw err;
-    throw new Error('Streaming request failed');
+    throw new Error(
+      isStaticOnlyHost()
+        ? STATIC_BACKEND_HELP
+        : 'Unable to reach ClariAI server. Please ensure the backend is running.'
+    );
   }
 
   if (!res.ok || !res.body) {
-    throw new Error(`Stream server returned ${res.status}`);
+    throw new Error(await parseErrorResponse(res, 'Streaming chat failed'));
   }
 
   const reader = res.body.getReader();
@@ -160,14 +164,12 @@ export async function streamChatMessageAPI(
     if (!payloadText.startsWith('data:')) return;
 
     const json = payloadText.slice(5).trim();
-    if (!json) return;
-    if (json === '[DONE]') return;
+    if (!json || json === '[DONE]') return;
 
     let payload: any;
     try {
       payload = JSON.parse(json);
     } catch {
-      // Ignore malformed keep-alive/heartbeat portions.
       return;
     }
     if (payload?.error) {
@@ -212,29 +214,21 @@ export async function compareDocumentsAPI(params: {
   userRequirements?: any;
   language: Language;
 }): Promise<ComparisonResult> {
-  try {
-    const res = await fetch(`${API_BASE}/api/compare-documents`, {
-      method: 'POST',
-      headers: await authHeaders(),
-      body: JSON.stringify(params),
-    });
+  const res = await fetch(`${getApiBase()}/api/compare-documents`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(params),
+  });
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `Server responded with ${res.status}`);
-    }
-
-    const json = await res.json();
-    if (json.data) {
-      return json.data;
-    }
-    throw new Error('Comparison data missing in server response');
-  } catch (err: any) {
-    // Do NOT fabricate a comparison locally. Inventing interest rates, premiums or
-    // deductibles that are absent from the uploaded documents would mislead the user.
-    console.warn('Compare API error:', err);
-    throw err instanceof Error ? err : new Error('Unable to compare documents right now.');
+  if (!res.ok) {
+    throw new Error(await parseErrorResponse(res, 'Failed to compare documents'));
   }
+
+  const json = await res.json();
+  if (json.data) {
+    return json.data;
+  }
+  throw new Error('Comparison data missing in server response');
 }
 
 export async function detectAgreementAPI(params: {
@@ -249,15 +243,51 @@ export async function detectAgreementAPI(params: {
   isNavOnly?: boolean;
   pageContext?: string;
 }) {
-  const res = await fetch(`${API_BASE}/api/agreement/detect`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to evaluate agreement detection: ${res.status}`);
+  try {
+    const base = getApiBase();
+    if (base || !isStaticOnlyHost()) {
+      const res = await fetch(`${base}/api/agreement/detect`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        return await res.json();
+      }
+    }
+  } catch {
+    /* Fall back cleanly to deterministic in-browser scorer below */
   }
-  return await res.json();
+
+  const bodyText = String(params.bodyText || '');
+  const breakdown = calculateAgreementConfidence({
+    url: params.url || '',
+    pageTitle: params.pageTitle || '',
+    headings: Array.isArray(params.headings) ? params.headings : [],
+    paragraphs: Array.isArray(params.paragraphs) ? params.paragraphs : [],
+    bodyText,
+    hasCheckboxWithAgreement: Boolean(params.hasCheckbox),
+    hasAcceptanceButton: /agree|accept|continue|proceed|submit|order/i.test(bodyText),
+    isInsideModalOrDialog: Boolean(params.isModal),
+    isFooterOnly: Boolean(params.isFooterOnly),
+    isNavOnly: Boolean(params.isNavOnly),
+    pageContext: (params.pageContext as any) || 'standalone',
+  });
+  const hasAgreement = breakdown.score >= 70;
+  return {
+    hasAgreement,
+    confidence: breakdown.score,
+    inferredType: breakdown.inferredType,
+    title: breakdown.title,
+    signals: {
+      positive: breakdown.positiveSignals,
+      negative: breakdown.negativeSignals,
+    },
+    reason: hasAgreement
+      ? `Agreement detected with confidence score ${breakdown.score}/100`
+      : `Confidence score ${breakdown.score}/100 is below threshold 70`,
+  };
 }
 
 export async function analyzeAgreementAPI(params: {
@@ -265,13 +295,13 @@ export async function analyzeAgreementAPI(params: {
   title?: string;
   agreement?: any;
 }) {
-  const res = await fetch(`${API_BASE}/api/agreement/analyze`, {
+  const res = await fetch(`${getApiBase()}/api/agreement/analyze`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await authHeaders(),
     body: JSON.stringify(params),
   });
   if (!res.ok) {
-    throw new Error(`Failed to analyze agreement: ${res.status}`);
+    throw new Error(await parseErrorResponse(res, 'Failed to analyze agreement'));
   }
   return await res.json();
 }
@@ -283,14 +313,13 @@ export async function ingestAgreementAPI(params: {
   sourceUrl?: string;
   documentType?: string;
 }) {
-  const res = await fetch(`${API_BASE}/api/agreement/ingest`, {
+  const res = await fetch(`${getApiBase()}/api/agreement/ingest`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   });
   if (!res.ok) {
-    throw new Error(`Failed to ingest agreement: ${res.status}`);
+    throw new Error(await parseErrorResponse(res, 'Failed to ingest agreement'));
   }
   return await res.json();
 }
-

@@ -19,7 +19,7 @@ export function isPermittedBackendUrl(value: string): boolean {
 export const DEFAULT_CLARIAI_API_BASE_URL =
   BUILD_BACKEND && isPermittedBackendUrl(BUILD_BACKEND)
     ? BUILD_BACKEND
-    : 'https://ais-dev-22qhk4t3evavjjhosmb3ty-948912754658.asia-southeast1.run.app';
+    : 'http://localhost:3000';
 
 // chrome.storage.local key that lets a user point the extension at a self-hosted
 // ClariAI instance (e.g. http://localhost:3000 while developing locally).

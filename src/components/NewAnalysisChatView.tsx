@@ -28,7 +28,6 @@ import {
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { DocumentCategory, DocumentMetadata, Language, ChatMessage } from '../types/document';
-import { SAMPLE_DOCUMENTS } from '../data/sampleDocuments';
 import { streamChatMessageAPI, sendChatMessageAPI } from '../services/api';
 import { ClariAIEmblem } from './ClariAILogo';
 
@@ -36,7 +35,6 @@ interface NewAnalysisChatViewProps {
   sessionId?: string;
   initialMessages?: ChatMessage[];
   onDocumentReady: (doc: DocumentMetadata) => void;
-  onQuickLoadSample: (sampleDoc: DocumentMetadata) => void;
   language: Language;
   onOpenViewer: (doc: DocumentMetadata) => void;
   activeDocument?: DocumentMetadata | null;
@@ -68,7 +66,6 @@ function toGreetingShortName(raw: string | null | undefined): string {
 export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessionId = 'current',
   initialMessages = [],
   onDocumentReady,
-  onQuickLoadSample,
   language,
   onOpenViewer,
   activeDocument = null,
@@ -186,16 +183,16 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
     }
     setFileNotice(null);
 
-    if (file.type.startsWith('image/') || file.name.endsWith('.pdf')) {
+    if (file.type.startsWith('image/') || lower.endsWith('.pdf')) {
       const reader = new FileReader();
       reader.onload = () => {
         const result = reader.result as string;
         const base64Data = result.split(',')[1] || '';
-        const estimatedPages = file.name.endsWith('.pdf') ? Math.max(1, Math.round(file.size / 60000)) : 1;
+        const estimatedPages = lower.endsWith('.pdf') ? Math.max(1, Math.round(file.size / 60000)) : 1;
         setAttachedFile({
           file,
           name: file.name,
-          type: file.type || 'application/pdf',
+          type: file.type || (lower.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'),
           size: file.size,
           base64: base64Data,
           text: `Uploaded File: ${file.name}`,
@@ -203,11 +200,18 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
           category,
         });
       };
+      reader.onerror = () => {
+        setFileNotice(`Could not read "${file.name}". Please try another file or copy.`);
+      };
       reader.readAsDataURL(file);
     } else {
       const reader = new FileReader();
       reader.onload = () => {
         const text = (reader.result as string) || '';
+        if (!text.trim()) {
+          setFileNotice(`"${file.name}" appears to be empty.`);
+          return;
+        }
         const estimatedPages = Math.max(1, Math.ceil(text.length / 2500));
         setAttachedFile({
           file,
@@ -219,22 +223,11 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
           category,
         });
       };
+      reader.onerror = () => {
+        setFileNotice(`Could not read "${file.name}". Please try another file.`);
+      };
       reader.readAsText(file);
     }
-  };
-
-  const handleAttachSample = (sample: DocumentMetadata) => {
-    setShowAttachMenu(false);
-    setSelectedCategory(sample.category);
-    setAttachedFile({
-      name: sample.name,
-      type: sample.fileType,
-      size: sample.fileSize,
-      text: sample.rawText,
-      pageCount: sample.pageCount,
-      id: sample.id,
-      category: sample.category,
-    });
   };
 
   const handleSendMessage = async (customPrompt?: string) => {
@@ -356,7 +349,7 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
           fileBase64: activeDocPayload?.fileBase64,
           mimeType: activeDocPayload?.mimeType,
           fileName: activeDocPayload?.name,
-          history: [...messages, userMessage],
+          history: messages,
           language,
           useSearch: false,
         },
@@ -388,20 +381,21 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
           fileBase64: activeDocPayload?.fileBase64,
           mimeType: activeDocPayload?.mimeType,
           fileName: activeDocPayload?.name,
-          history: [...messages, userMessage],
+          history: messages,
           language,
           useSearch: false,
         });
 
-        accumulatedText = fallbackRes.answer || "I'm here to help. Could you please rephrase your question?";
+        accumulatedText = fallbackRes.answer || "No response was generated. Please try rephrasing your question.";
         setMessages((prev) =>
           prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulatedText } : m))
         );
       } catch (err: any) {
         if (!controller.signal.aborted) {
+          const errDetail = err?.message || streamError?.message || 'Unable to connect to ClariAI AI service.';
           const fallbackErrorText =
             accumulatedText ||
-            "I'm here to help. What would you like to know or analyze?";
+            `⚠️ **Could not get an AI response:** ${errDetail}`;
           accumulatedText = fallbackErrorText;
           setMessages((prev) =>
             prev.map((m) =>
@@ -420,7 +414,7 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
       setIsLoading(false);
       abortControllerRef.current = null;
       // Ensure the message has text and never remains blank or stuck on typing indicator
-      const guaranteedText = accumulatedText.trim() || "I'm here to help. What would you like to know or analyze?";
+      const guaranteedText = accumulatedText.trim() || "⚠️ No response was received from ClariAI. Please try again.";
       setMessages((prev) =>
         prev.map((m) => (m.id === botMsgId ? { ...m, text: guaranteedText } : m))
       );
@@ -556,24 +550,41 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
             </div>
           </button>
 
-          <div className="pt-1 border-t border-[#30303A] text-[10px] font-semibold text-[#71717A] uppercase tracking-wider px-1">
-            Or Try A Realistic Sample:
-          </div>
-
-          {SAMPLE_DOCUMENTS.slice(0, 3).map((sample) => (
-            <button
-              key={sample.id}
-              type="button"
-              onClick={() => handleAttachSample(sample)}
-              className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-[#20202A] text-[#A1A1AA] hover:text-[#F5F5F7] text-left transition-colors truncate cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#7C3AED]"
-            >
-              <div className="truncate pr-2">
-                <span className="font-medium text-xs truncate block text-[#F5F5F7]">{sample.name}</span>
-                <span className="text-[10px] text-[#71717A]">{sample.category}</span>
+          {recentDocuments.length > 0 && (
+            <>
+              <div className="pt-1 border-t border-[#30303A] text-[10px] font-semibold text-[#71717A] uppercase tracking-wider px-1">
+                Recent Uploaded Documents:
               </div>
-              <span className="text-[10px] text-[#C4B5FD] shrink-0 font-medium">Attach</span>
-            </button>
-          ))}
+
+              {recentDocuments.slice(0, 3).map((docItem) => (
+                <button
+                  key={docItem.id}
+                  type="button"
+                  onClick={() => {
+                    setShowAttachMenu(false);
+                    setSelectedCategory(docItem.category);
+                    setAttachedFile({
+                      name: docItem.name,
+                      type: docItem.fileType,
+                      size: docItem.fileSize,
+                      text: docItem.rawText,
+                      base64: docItem.fileBase64,
+                      pageCount: docItem.pageCount,
+                      id: docItem.id,
+                      category: docItem.category,
+                    });
+                  }}
+                  className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-[#20202A] text-[#A1A1AA] hover:text-[#F5F5F7] text-left transition-colors truncate cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#7C3AED]"
+                >
+                  <div className="truncate pr-2">
+                    <span className="font-medium text-xs truncate block text-[#F5F5F7]">{docItem.name}</span>
+                    <span className="text-[10px] text-[#71717A]">{docItem.category}</span>
+                  </div>
+                  <span className="text-[10px] text-[#C4B5FD] shrink-0 font-medium">Attach</span>
+                </button>
+              ))}
+            </>
+          )}
         </div>
       )}
 
@@ -588,14 +599,14 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
         <button
           type="button"
           onClick={() => setShowAttachMenu(!showAttachMenu)}
-          aria-label={showAttachMenu ? 'Close document attachment menu' : 'Attach a document or select a sample'}
+          aria-label={showAttachMenu ? 'Close document attachment menu' : 'Attach a document'}
           aria-expanded={showAttachMenu}
           className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#7C3AED] ${
             attachedFile
               ? 'bg-[#7C3AED] text-white'
               : 'bg-[#20202A] hover:bg-[#242430] text-[#A1A1AA] hover:text-[#F5F5F7]'
           }`}
-          title="Attach a document (PDF, TXT, or image) or select sample"
+          title="Attach a document (PDF, TXT, or image)"
         >
           {attachedFile ? <Check className="w-3.5 h-3.5" /> : <Paperclip className="w-3.5 h-3.5" />}
         </button>
@@ -657,6 +668,7 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
         onChange={(e) => {
           if (e.target.files && e.target.files[0]) {
             handleFileProcess(e.target.files[0]);
+            e.target.value = '';
           }
         }}
         accept=".pdf,.txt,image/*"
@@ -772,8 +784,8 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
                             type="button"
                             onClick={() => {
                               const found =
-                                SAMPLE_DOCUMENTS.find(
-                                  (d) => d.name === msg.documentAttachment?.name || d.id === msg.documentAttachment?.id
+                                recentDocuments.find(
+                                  (d) => d.id === msg.documentAttachment?.id || d.name === msg.documentAttachment?.name
                                 ) || activeDocument;
                               if (found) onOpenViewer(found);
                             }}

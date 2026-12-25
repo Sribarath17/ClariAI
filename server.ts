@@ -21,6 +21,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 function getPort(): number {
   const portArgIndex = process.argv.indexOf('--port');
@@ -31,14 +33,20 @@ function getPort(): number {
 }
 const PORT = getPort();
 
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(express.json({ limit: '20mb' }));
+app.use(express.urlencoded({ limit: '20mb', extended: true }));
 
-// Basic defensive headers (kept deliberately minimal: no X-Frame-Options so the
-// AI Studio preview can continue to embed the app).
-app.use((_req, res, next) => {
+// Hardened HTTP security headers (preserves Google OAuth popups via COOP and
+// avoids X-Frame-Options conflicts for preview embedding).
+app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   next();
 });
 
@@ -151,6 +159,7 @@ const GEMINI_MODELS: Array<{ name: string; supportsThinkingLevel: boolean }> = [
   // "gemini-flash-latest" alias shares gemini-3.8-flash's quota, so a
   // distinct versioned lite model is used as the emergency fallback.
   { name: 'gemini-3.5-flash-lite', supportsThinkingLevel: true },
+  { name: 'gemini-2.5-flash', supportsThinkingLevel: false },
 ];
 
 // Bound on the inline document text analysed per request (matches the
@@ -529,8 +538,11 @@ JSON SCHEMA:
     return res.json({ success: true, data: parsed, documentId: docId });
   } catch (error: any) {
     console.error('Error analyzing document:', error);
+    if (error?.status === 503) {
+      return res.status(503).json({ error: error.message });
+    }
     return res.status(500).json({
-      error: 'We couldn’t read or analyze this document. ' + (error?.message || 'Please try another file or a clearer copy.'),
+      error: 'We couldn’t read or analyze this document. Please try another file or a clearer copy.',
     });
   }
 });
@@ -754,21 +766,24 @@ JSON STRUCTURE TO RETURN:
 });
 
 // 3. Supported Application / WebView Ingestion Layer (Section 15)
-app.post('/api/agreement/ingest', async (req, res) => {
+app.post('/api/agreement/ingest', (req, res) => {
+  if (!enforceRateLimit(req, res, DETECT_RATE_LIMIT)) return;
   try {
-    const { source = 'supported-app', title = 'Agreement Document', text = '', sourceUrl = '', documentType = 'terms', timestamp = new Date().toISOString() } = req.body;
+    const { source = 'supported-app', title = 'Agreement Document', text = '', sourceUrl = '', timestamp = new Date().toISOString() } = req.body;
+    const boundedText = String(text || '').slice(0, MAX_DOCUMENT_TEXT_CHARS);
+    const boundedTitle = String(title || 'Agreement Document').slice(0, 300);
 
-    if (!text || text.trim().length < 50) {
+    if (!boundedText || boundedText.trim().length < 50) {
       return res.status(400).json({ error: 'Meaningful agreement text is required for ingestion' });
     }
 
     // Run scoring on ingested payload
     const breakdown = calculateAgreementConfidence({
-      url: sourceUrl || 'https://external-app.local',
-      pageTitle: title,
-      headings: [title],
-      paragraphs: text.split(/\n+/).filter((p: string) => p.trim().length > 20),
-      bodyText: text,
+      url: String(sourceUrl || 'https://external-app.local').slice(0, 2048),
+      pageTitle: boundedTitle,
+      headings: [boundedTitle],
+      paragraphs: boundedText.split(/\n+/).filter((p: string) => p.trim().length > 20),
+      bodyText: boundedText,
       hasCheckboxWithAgreement: false,
       hasAcceptanceButton: true,
       isInsideModalOrDialog: false,
@@ -778,12 +793,12 @@ app.post('/api/agreement/ingest', async (req, res) => {
 
     return res.json({
       success: true,
-      ingestedAt: timestamp,
-      source,
-      title,
+      ingestedAt: String(timestamp).slice(0, 64),
+      source: String(source).slice(0, 128),
+      title: boundedTitle,
       confidence: breakdown.score,
       inferredType: breakdown.inferredType,
-      textLength: text.length,
+      textLength: boundedText.length,
       signals: breakdown.positiveSignals,
       readyForAnalysis: breakdown.score >= 40,
     });
@@ -969,7 +984,7 @@ app.post('/api/chat-document', optionalAuth, (req, res) => {
 // SECURITY: stateless — compares only the documents provided inline in the
 // request body and never reads the per-user document cache, so it cannot expose
 // another user's data.
-app.post('/api/compare-documents', async (req, res) => {
+app.post('/api/compare-documents', optionalAuth, async (req, res) => {
   if (!HAS_GEMINI_KEY) {
     return res.status(503).json({ error: MISSING_KEY_MESSAGE });
   }
@@ -985,6 +1000,7 @@ app.post('/api/compare-documents', async (req, res) => {
     if (!Array.isArray(documents) || documents.length < 2) {
       return res.status(400).json({ error: 'Please provide at least 2 documents to compare.' });
     }
+    const boundedDocs = documents.slice(0, 4);
 
     const systemPrompt = `You are ClariAI — "Understand Before You Agree."
 You are comparing multiple ${category} documents provided by the user.
@@ -1034,9 +1050,9 @@ RETURN VALID JSON matching this schema:
   "disclaimer": "This comparison is based solely on the uploaded documents and stated preferences. It is not licensed financial or insurance advice."
 }`;
 
-    const promptText = `Compare the following ${documents.length} ${category} documents:\n\n` +
-      documents.map((d: any, idx: number) => `--- DOCUMENT ${idx + 1}: ${d.name} (ID: ${d.id}) ---\n${d.text || JSON.stringify(d.summary || '')}\n`).join('\n\n') +
-      `\n\nUser Stated Requirements:\n${JSON.stringify(userRequirements, null, 2)}\n\nGenerate comparison JSON:`;
+    const promptText = `Compare the following ${boundedDocs.length} ${category} documents:\n\n` +
+      boundedDocs.map((d: any, idx: number) => `--- DOCUMENT ${idx + 1}: ${String(d.name || 'Document').slice(0, 200)} (ID: ${String(d.id || idx).slice(0, 100)}) ---\n${String(d.text || JSON.stringify(d.summary || '')).slice(0, 80000)}\n`).join('\n\n') +
+      `\n\nUser Stated Requirements:\n${JSON.stringify(userRequirements, null, 2).slice(0, 4000)}\n\nGenerate comparison JSON:`;
 
     const response = await generateGeminiContentWithFallback({
       contents: promptText,
@@ -1050,8 +1066,11 @@ RETURN VALID JSON matching this schema:
     return res.json({ success: true, data: parsed });
   } catch (error: any) {
     console.error('Error in compare-documents:', error);
+    if (error?.status === 503) {
+      return res.status(503).json({ error: error.message });
+    }
     return res.status(500).json({
-      error: 'Failed to compare documents: ' + (error?.message || 'Please try again.'),
+      error: 'Failed to compare documents. Please try again.',
     });
   }
 });

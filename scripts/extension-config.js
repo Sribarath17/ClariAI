@@ -12,8 +12,7 @@
  * and default to the existing development endpoint.
  */
 
-export const DEV_FALLBACK_BACKEND =
-  'https://ais-dev-22qhk4t3evavjjhosmb3ty-948912754658.asia-southeast1.run.app';
+export const DEV_FALLBACK_BACKEND = 'http://localhost:3000';
 
 export function isPermittedBackendUrl(value) {
   return (

@@ -63,10 +63,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navItems = [
     { id: 'home' as const, label: 'Home', icon: Home },
-    { id: 'detector' as const, label: 'Agreement Analysis', icon: FileText },
+    { id: 'detector' as const, label: 'T&C Detector', icon: FileText },
+    { id: 'documents' as const, label: 'Documents', icon: Layers },
     { id: 'loan' as const, label: 'Loan Analysis', icon: DollarSign },
     { id: 'insurance' as const, label: 'Insurance Analysis', icon: ShieldCheck },
-    { id: 'documents' as const, label: 'Documents', icon: Layers },
     { id: 'history' as const, label: 'History', icon: History },
     { id: 'settings' as const, label: 'Settings', icon: Settings },
   ];
