@@ -5,12 +5,26 @@ declare const CLARIAI_BUILD_BACKEND_URL: string | undefined;
 
 const BUILD_BACKEND =
   typeof CLARIAI_BUILD_BACKEND_URL === 'string' && CLARIAI_BUILD_BACKEND_URL
-    ? CLARIAI_BUILD_BACKEND_URL
+    ? CLARIAI_BUILD_BACKEND_URL.trim().replace(/\/+$/, '')
     : null;
 
+export const PRODUCTION_BACKEND_URL = 'https://clariai-backend.onrender.com';
+
 export function isPermittedBackendUrl(value: string): boolean {
-  // Production: https only. Development: localhost/127.0.0.1 http is allowed.
-  return /^https:\/\/.+/i.test(value) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(value);
+  const trimmed = value.trim().replace(/\/+$/, '');
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') {
+      return Boolean(parsed.hostname);
+    }
+    if (parsed.protocol === 'http:') {
+      return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+    }
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 // IMPORTANT: This must be the ClariAI server, NOT the origin of the visited website.
@@ -19,9 +33,9 @@ export function isPermittedBackendUrl(value: string): boolean {
 export const DEFAULT_CLARIAI_API_BASE_URL =
   BUILD_BACKEND && isPermittedBackendUrl(BUILD_BACKEND)
     ? BUILD_BACKEND
-    : 'http://localhost:3000';
+    : PRODUCTION_BACKEND_URL;
 
-// chrome.storage.local key that lets a user point the extension at a self-hosted
+// chrome.storage.local key that lets a user point the extension at a custom
 // ClariAI instance (e.g. http://localhost:3000 while developing locally).
 export const API_BASE_URL_STORAGE_KEY = 'clari_backend_url';
 
@@ -35,7 +49,10 @@ export async function resolveApiBaseUrl(): Promise<string> {
     const stored = await chrome?.storage?.local?.get(API_BASE_URL_STORAGE_KEY);
     const override = stored?.[API_BASE_URL_STORAGE_KEY];
     if (override && typeof override === 'string') {
-      return override.trim().replace(/\/+$/, '');
+      const cleaned = override.trim().replace(/\/+$/, '');
+      if (isPermittedBackendUrl(cleaned)) {
+        return cleaned;
+      }
     }
   } catch {
     // chrome.storage unavailable (e.g. running detection logic outside the extension)

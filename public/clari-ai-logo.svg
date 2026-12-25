@@ -1,75 +1,18 @@
-<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="128" height="128" fill="none">
   <defs>
-    <linearGradient id="clariCGrad" x1="30" y1="10" x2="170" y2="190" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00c6ff" />
-      <stop offset="28%" stop-color="#0072ff" />
-      <stop offset="65%" stop-color="#4f46e5" />
-      <stop offset="100%" stop-color="#8b5cf6" />
+    <linearGradient id="clari-violet-grad" x1="15" y1="10" x2="85" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9333EA" />
+      <stop offset="50%" stop-color="#7C3AED" />
+      <stop offset="100%" stop-color="#6D28D9" />
     </linearGradient>
-    <filter id="clariGlow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0072ff" flood-opacity="0.3" />
-    </filter>
   </defs>
-
-  <!-- Main 'C' Monogram -->
   <path
-    d="M 148 56
-       C 134 40, 114 30, 92 30
-       C 52 30, 22 62, 22 102
-       C 22 142, 52 174, 92 174
-       C 118 174, 138 162, 150 144
-       C 142 134, 132 128, 120 128
-       C 106 142, 88 146, 72 138
-       C 52 128, 48 104, 54 86
-       C 62 66, 82 56, 104 56
-       C 118 56, 134 62, 142 72
-       Z"
-    fill="url(#clariCGrad)"
+    d="M 50 10 L 82 28.5 Q 86 31 86 35 L 86 65 Q 86 69 82 71.5 L 50 90 Q 46 92 42 90 L 18 71.5 Q 14 69 14 65 L 14 35 Q 14 31 18 28.5 L 50 10 Z"
+    fill="url(#clari-violet-grad)"
   />
-
   <path
-    d="M 148 56
-       C 134 40, 114 30, 92 30
-       C 68 30, 48 44, 36 64
-       C 48 58, 64 56, 80 56
-       C 108 56, 134 72, 148 56
-       Z"
-    fill="#38bdf8"
-    fill-opacity="0.65"
+    d="M 66 35 C 60 28, 44 28, 36 36 C 28 44, 28 56, 36 64 C 44 72, 60 72, 66 65 L 60 59 C 56 64, 46 64, 42 59 C 37 54, 37 46, 42 41 C 46 36, 56 36, 60 41 Z"
+    fill="#FFFFFF"
   />
-
-  <!-- Speech Bubble -->
-  <g filter="drop-shadow(0px 2px 6px rgba(0,0,0,0.35))">
-    <path
-      d="M 72 74
-         C 72 66, 78 60, 86 60
-         H 122
-         C 130 60, 136 66, 136 74
-         V 102
-         C 136 110, 130 116, 122 116
-         H 94
-         L 76 128
-         L 80 116
-         H 86
-         C 78 116, 72 110, 72 102
-         Z"
-      fill="#0c1222"
-      stroke="#ffffff"
-      stroke-width="6"
-      stroke-linejoin="round"
-      stroke-linecap="round"
-    />
-    <circle cx="92" cy="88" r="4.5" fill="#ffffff" />
-    <circle cx="104" cy="88" r="4.5" fill="#ffffff" />
-    <circle cx="116" cy="88" r="4.5" fill="#ffffff" />
-  </g>
-
-  <!-- Digital Data Pixel Blocks -->
-  <g filter="url(#clariGlow)">
-    <rect x="156" y="68" width="16" height="16" rx="4" fill="#00d2ff" />
-    <rect x="144" y="94" width="14" height="14" rx="3.5" fill="#38bdf8" />
-    <rect x="176" y="90" width="13" height="13" rx="3" fill="#0284c7" />
-    <rect x="154" y="118" width="16" height="16" rx="4" fill="#9333ea" />
-    <rect x="174" y="112" width="10" height="10" rx="2.5" fill="#a855f7" />
-  </g>
+  <circle cx="56" cy="50" r="4.5" fill="#C4B5FD" />
 </svg>

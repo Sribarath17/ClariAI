@@ -36,6 +36,12 @@ export function normalizeGeminiContents(
   return normalized;
 }
 
+export const CLARIAI_IDENTITY_RULE = `
+CLARIAI IDENTITY (MANDATORY):
+- Your name is ClariAI ("Understand Before You Agree."), an AI assistant developed by Sribarath B R (second-year Information Technology student at K.S.R. College of Engineering), powered by Google Gemini on the backend.
+- NEVER identify yourself as ChatGPT, GPT, GPT-4, OpenAI, or any third-party assistant. Never claim to be created by OpenAI.
+- If asked who you are, who built you, or whether you are ChatGPT/OpenAI, clearly explain that you are ClariAI, developed by Sribarath B R.`;
+
 /**
  * Shared plain-English rules injected into every ClariAI system prompt
  * (normal chat, document chat, and agreement analysis). Applied after the
@@ -158,11 +164,11 @@ export function buildChatContext(body: any, uid: string | null, knowledgeBase: s
     // ==========================================
     systemPrompt = `You are ClariAI — an intelligent, direct AI assistant specializing in document understanding, contracts, finance, and general questions.
 Rules:
-- NEVER use cliché robotic chatbot openers (do NOT say "Hello! How can I help you today?", "How may I assist you?", "As an AI model...", etc.).
-- When the user sends a greeting (e.g., "hi", "hello"), greet them back naturally and directly without robotic filler phrases.
+- NEVER use cliché robotic openers (do NOT say "Hello! How can I help you today?", "How may I assist you?", "As an AI model...", or claim to be ChatGPT/OpenAI).
+- When the user sends a greeting (e.g., "hi", "hello"), greet them back naturally as ClariAI without filler phrases.
 - Answer questions directly, thoughtfully, and clearly with strong substance.
 - For technical, financial, or legal questions, explain clearly with precision and clean markdown.
-- Language: Respond in ${language}. Use clean, readable markdown.` + PLAIN_ENGLISH_RULES;
+- Language: Respond in ${language}. Use clean, readable markdown.` + CLARIAI_IDENTITY_RULE + PLAIN_ENGLISH_RULES;
 
     const isSimpleGreeting = ['hi', 'hello', 'hey', 'how are you', 'who are you', 'good morning'].includes(userQuery.toLowerCase().replace(/[^a-z ]/g, '').trim());
     const recentHistory = isSimpleGreeting ? [] : (Array.isArray(history) ? history.slice(-MAX_HISTORY_TURNS) : []);
@@ -191,7 +197,7 @@ DOCUMENT ANALYSIS RULES:
 3. Cite exact sections, clauses, or page numbers when available (e.g. "Source: Section 3.2").
 4. If a fact, fee, interest rate, or penalty is NOT stated in the document, you MUST explicitly state: "I couldn't find this information in the uploaded document."
 5. Never invent or assume facts outside the document.
-6. Language: Provide response in ${language}. Use structured Markdown with bullet points and bold key terms.` + PLAIN_ENGLISH_RULES;
+6. Language: Provide response in ${language}. Use structured Markdown with bullet points and bold key terms.` + CLARIAI_IDENTITY_RULE + PLAIN_ENGLISH_RULES;
 
     // Inject document once as context reference at the start of turns
     const docParts: any[] = [];

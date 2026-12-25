@@ -1,9 +1,18 @@
 import { DetectedAgreement } from '../shared/types';
-import { resolveApiBaseUrl } from '../shared/config';
+import { API_BASE_URL_STORAGE_KEY, resolveApiBaseUrl } from '../shared/config';
 
 // Manifest V3 Background Service Worker
 chrome.runtime.onInstalled.addListener(() => {
   console.log('ClariAI Automatic Agreement Detector Service Worker installed.');
+});
+
+// Immediately drop cached AI results whenever the backend URL is changed in Options
+// so subsequent analyses, chat asks, and handoffs talk to the newly saved backend.
+chrome.storage?.onChanged?.addListener((changes, areaName) => {
+  if (areaName === 'local' && changes[API_BASE_URL_STORAGE_KEY]) {
+    completedAI.clear();
+    inFlightAI.clear();
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -358,8 +367,16 @@ async function respondFrameRelay(tabId: number, key: string): Promise<unknown> {
   return null;
 }
 
-// Handle messages from content script
-chrome.runtime.onMessage.addListener((message: any, sender: chrome.runtime.MessageSender, sendResponse: (response?: any) => void) => {  if (message.type === 'AGREEMENT_DETECTED') {
+// Handle messages from content script and options page
+chrome.runtime.onMessage.addListener((message: any, sender: chrome.runtime.MessageSender, sendResponse: (response?: any) => void) => {
+  if (message?.type === 'CLARIAI_BACKEND_URL_UPDATED') {
+    completedAI.clear();
+    inFlightAI.clear();
+    sendResponse({ ok: true });
+    return false;
+  }
+
+  if (message.type === 'AGREEMENT_DETECTED') {
     const agreement: DetectedAgreement = message.payload;
     console.log(`ClariAI: Agreement detected on ${sender.tab?.url || 'tab'} (${agreement.title}) with score ${agreement.confidence}`);
 

@@ -12,13 +12,23 @@
  * and default to the existing development endpoint.
  */
 
-export const DEV_FALLBACK_BACKEND = 'http://localhost:3000';
+export const DEV_FALLBACK_BACKEND = 'https://clariai-backend.onrender.com';
 
 export function isPermittedBackendUrl(value) {
-  return (
-    /^https:\/\/.+/i.test(value) ||
-    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(value)
-  );
+  const trimmed = String(value || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') {
+      return Boolean(parsed.hostname);
+    }
+    if (parsed.protocol === 'http:') {
+      return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+    }
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 export function isLocalDevBackendUrl(value) {

@@ -298,9 +298,9 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
       }, 0);
     }
 
-    const botMsgId = 'bot-' + (Date.now() + 1);
+    const assistantMsgId = 'clariai-msg-' + (Date.now() + 1);
     const initialAssistantMessage: ChatMessage = {
-      id: botMsgId,
+      id: assistantMsgId,
       role: 'assistant',
       text: '',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -329,7 +329,7 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
     const flushPendingText = () => {
       rafId = null;
       setMessages((prev) =>
-        prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulatedText } : m))
+        prev.map((m) => (m.id === assistantMsgId ? { ...m, text: accumulatedText } : m))
       );
     };
     const cancelPendingFlush = () => {
@@ -388,7 +388,7 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
 
         accumulatedText = fallbackRes.answer || "No response was generated. Please try rephrasing your question.";
         setMessages((prev) =>
-          prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulatedText } : m))
+          prev.map((m) => (m.id === assistantMsgId ? { ...m, text: accumulatedText } : m))
         );
       } catch (err: any) {
         if (!controller.signal.aborted) {
@@ -399,7 +399,7 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
           accumulatedText = fallbackErrorText;
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === botMsgId
+              m.id === assistantMsgId
                 ? {
                     ...m,
                     text: fallbackErrorText,
@@ -416,7 +416,7 @@ export const NewAnalysisChatView: React.FC<NewAnalysisChatViewProps> = ({  sessi
       // Ensure the message has text and never remains blank or stuck on typing indicator
       const guaranteedText = accumulatedText.trim() || "⚠️ No response was received from ClariAI. Please try again.";
       setMessages((prev) =>
-        prev.map((m) => (m.id === botMsgId ? { ...m, text: guaranteedText } : m))
+        prev.map((m) => (m.id === assistantMsgId ? { ...m, text: guaranteedText } : m))
       );
       setTimeout(() => {
         setMessages((currentList) => {

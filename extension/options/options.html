@@ -81,11 +81,15 @@
         cursor: pointer;
         transition: all 0.15s;
       }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
       #save {
         background: #7C3AED;
         color: #FFFFFF;
       }
-      #save:hover {
+      #save:hover:not(:disabled) {
         background: #6D28D9;
       }
       #reset {
@@ -93,15 +97,30 @@
         color: #A1A1AA;
         border: 1px solid #30303A;
       }
-      #reset:hover {
+      #reset:hover:not(:disabled) {
         background: #242430;
         color: #F5F5F7;
       }
       #status {
+        display: none;
         font-size: 12px;
         margin-top: 14px;
-        min-height: 16px;
-        color: #10B981;
+        padding: 10px 12px;
+        border-radius: 10px;
+        line-height: 1.45;
+        word-break: break-word;
+      }
+      #status.is-success {
+        display: block;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #6ee7b7;
+      }
+      #status.is-error {
+        display: block;
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        color: #fca5a5;
       }
     </style>
   </head>
@@ -110,28 +129,28 @@
       <h1>ClariAI Extension Settings</h1>
       <p class="tagline">Understand Before You Agree.</p>
 
-      <div class="card">
+      <form id="options-form" class="card" novalidate>
         <label for="backend-url">ClariAI Backend URL</label>
         <input
           id="backend-url"
           type="url"
-          placeholder="https://your-domain.com or http://localhost:3000"
+          placeholder="https://clariai-backend.onrender.com or http://localhost:3000"
           spellcheck="false"
         />
         <p class="hint">
-          The base URL of your deployed ClariAI web application. The extension uses
-          this to analyze agreements and answer questions.
+          Production backend defaults to <code>https://clariai-backend.onrender.com</code>.
+          HTTPS origins or <code>http://localhost</code> (for local development) are allowed.
         </p>
 
         <div class="row">
-          <button id="save" type="button">Save</button>
+          <button id="save" type="submit">Save</button>
           <button id="reset" type="button">Reset to default</button>
         </div>
 
         <div id="status" role="status" aria-live="polite"></div>
-      </div>
+      </form>
     </div>
 
-    <script type="module" src="./options.ts"></script>
+    <script src="./options.js"></script>
   </body>
 </html>

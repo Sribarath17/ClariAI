@@ -1,12 +1,8 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# ClariAI — Understand Before You Agree
 
-# Run and deploy your AI Studio app
+AI-powered document understanding assistant for loans, insurance policies, contracts, and Terms & Conditions, built with React, Express, Google Gemini, Firebase, and Chrome Manifest V3.
 
-This contains everything you need to run your app locally.
-
-View your app in AI Studio: https://ai.studio/apps/f29b6eb0-210f-462a-8ff1-a8c70b63966c
+Live Demo: https://sribarath17.github.io/ClariAI/
 
 ## Run Locally
 
